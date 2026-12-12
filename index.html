@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台股・美股盤後分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#100e0d);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5b5753,#b0a9a2);--line:light-dark(#e4e0dc,#2c2724);--panel:light-dark(#f6f4f2,#1a1715);--tw:light-dark(#ff4a1c,#ff6a3d);--us:light-dark(#1f4fd8,#6f94ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0}
+.lead{color:var(--mute);margin:10px 0 28px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}}
+a.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:10px;padding:20px 22px;background:var(--panel);min-height:44px}
+a.card:hover,a.card:focus-visible{outline:2px solid var(--c)}
+.card h2{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;font-size:34px;margin:0}
+.card h2 b{color:var(--c)}
+.card p{margin:6px 0}
+.card .m{color:var(--mute);font-size:14px}
+.go{display:inline-block;margin-top:10px;font-weight:700;color:var(--c)}
+footer{border-top:1px solid var(--line);margin-top:36px;padding-top:16px;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <h1>台股・美股盤後分析</h1>
+ <p class="lead">每個交易日收盤後更新：大盤、籌碼、類股個股、匯率利率、重大新聞與 AI 解析。每個數字都標註來源。</p>
+ <div class="cards">
+  <a class="card" href="tw/" style="--c:var(--tw)">
+   <h2>台股<b>盤後</b></h2>
+   <p>加權與櫃買、三大法人、信用交易、期權、類股與觀察個股、匯市、AI 解析、風險矩陣。</p>
+   <p class="m">台北時間交易日傍晚更新，晚間補齊融資融券等資料。</p>
+   <span class="go">看台股 →</span>
+  </a>
+  <a class="card" href="us/" style="--c:var(--us)">
+   <h2>美股<b>盤後</b></h2>
+   <p>四大指數、11 大類股、七巨頭與半導體、重要財報、美債與 Fed、美元與商品、對台股的連動。</p>
+   <p class="m">美東收盤後，於台北時間隔天早上更新。</p>
+   <span class="go">看美股 →</span>
+  </a>
+ </div>
+ <footer>
+  <p><b>投資免責聲明：</b>本站內容為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ </footer>
+</main>
+</body>
+</html>
