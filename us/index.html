@@ -570,5 +570,10 @@ const twd=[['09/11',31.629],['09/14',31.747],['09/15',31.814],['09/16',31.832],[
 const fxc=$('fxc');const roF=new ResizeObserver(()=>line(fxc,twd,33.3,31.5,[31.5,32,32.5,33],g=>g.toFixed(1),[33.1,'33.1 台北央行防線'],0));roF.observe(fxc);
 }
 </script>
+<!--day-switch--><script>{const s=document.getElementById('day');if(s){const m=(s.options[0]&&s.options[0].text||'').match(/\d{4}-\d{2}-\d{2}/),cur=m&&m[0];
+fetch('days.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(a=>{if(!Array.isArray(a)||!a.length)return;
+if(cur&&!a.some(x=>x.d===cur))a.push({d:cur,w:''});a.sort((x,y)=>x.d<y.d?1:-1);s.textContent='';
+for(const x of a){const o=document.createElement('option');o.value=x.d;o.textContent=x.d+(x.w?'（'+x.w+'）':'');if(x.d===cur)o.selected=true;s.appendChild(o)}
+s.addEventListener('change',()=>{const d=s.value;if(d&&d!==cur)location.href=d===a[0].d?'index.html':d+'.html'})}).catch(()=>{})}}</script>
 </body>
 </html>

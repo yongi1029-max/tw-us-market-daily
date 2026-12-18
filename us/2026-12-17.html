@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美股盤後分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0f14);--ink:light-dark(#111111,#eef1f5);--mute:light-dark(#55595f,#a8afb8);
+--line:light-dark(#e1e4e8,#252b33);--panel:light-dark(#f4f5f7,#151a21);
+--up:light-dark(#d7261e,#ff5a4e);--dn:light-dark(#0b8f4d,#2fd07f);--acc:light-dark(#1f4fd8,#6f94ff);
+--field:light-dark(#0b2a6b,#0d1f4a);--warn:light-dark(#b86e00,#f2a93b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:6px}
+h3{font-size:20px;margin:18px 0 8px}
+p{margin:6px 0}
+a{color:inherit}
+.num{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink);padding:10px max(5vw,16px)}
+.toprow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;max-width:1240px;margin:0 auto}
+.brand{font-family:"Sofia Sans Condensed","Noto Sans TC";font-weight:800;font-size:22px}
+.brand b{color:var(--acc)}
+select{font:16px "Noto Sans TC",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:6px auto 0;scrollbar-width:none}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--acc)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;padding-top:clamp(20px,3vw,40px)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-size:15px;color:var(--mute)}
+.bigclose{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:14px 0 4px}
+.bigclose .num{font-size:clamp(56px,9vw,104px);line-height:.95}
+.bigclose .chg{font-size:clamp(26px,3.6vw,40px)}
+.kfig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin-top:18px}
+.kfig div{border-top:2px solid var(--ink);padding-top:6px}
+.kfig .num{font-size:30px;display:block;line-height:1.1}
+.kfig small{color:var(--mute);font-size:13px}
+.concl{margin-top:18px;padding:14px 16px;background:var(--panel);border-radius:8px}
+.concl ul{margin:6px 0 0;padding-left:20px}
+.ladder{background:var(--field);color:#fff;border-radius:10px;position:relative;min-height:440px;overflow:hidden}
+.ladder svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.src{font-size:13px;color:var(--mute);margin-top:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.stat{border-top:2px solid var(--ink);padding-top:8px}
+.stat .num{font-size:36px;display:block;line-height:1.05}
+.stat small{color:var(--mute);font-size:13px;display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink)}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.2em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:var(--panel);border-radius:4px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar .v{text-align:right;font-family:"Sofia Sans Condensed";font-weight:800;font-size:18px}
+.center .t::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}
+.risk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.risk .cell{padding:10px;border-radius:6px;min-height:96px;font-size:14px}
+.risk .hd{font-size:13px;color:var(--mute);padding:4px 0}
+.r3{background:color-mix(in srgb,var(--up) 26%,transparent)}
+.r2{background:color-mix(in srgb,var(--warn) 24%,transparent)}
+.r1{background:var(--panel)}
+.rlabel{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px;align-items:stretch}
+.rlabel>.ax{writing-mode:vertical-rl;font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center}
+ol.act{padding-left:22px;margin:8px 0}
+ol.act li{margin:6px 0}
+.cal{display:grid;gap:0}
+.cal div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cal b{font-family:"Sofia Sans Condensed","Noto Sans TC";font-size:20px}
+.miss li{margin:6px 0}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+footer{background:var(--ink);color:var(--bg);padding:28px max(5vw,16px)}
+footer p{max-width:1240px;margin:6px auto;font-size:14px}
+.pc{width:100%;height:220px;display:block}
+.newsl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+@media(max-width:820px){.newsl{grid-template-columns:minmax(0,1fr)}}
+.nw{border-top:2px solid var(--ink);padding-top:8px}
+.nw .tg{font-size:13px;color:var(--mute)}
+.nw h4{font-size:18px;margin:4px 0 6px;font-family:"Noto Sans TC";font-weight:700;line-height:1.35}
+.nw .im{font-size:15px;margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:6.5em minmax(0,1fr) 5.4em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav.site{font-size:15px}nav.site a{display:inline-block;padding:8px 4px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../" style="text-decoration:none">美股<b>盤後</b>分析</a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <b>美股</b> · <a href="../etf/">ETF</a> · <a href="../crypto/">加密貨幣</a> · <a href="../fx/">匯市</a> · <a href="../bond/">債市</a></nav>
+  <label class="mute" style="font-size:14px">交易日（美東）
+   <select id="day"><option>2026-12-17（四）</option></select>
+  </label>
+ </div>
+ <nav class="scroll" aria-label="區塊">
+  <a href="#summary">📌 結論</a><a href="#index">📈 指數</a><a href="#sector">🏭 類股</a><a href="#stocks">💎 個股</a><a href="#earn">📊 財報</a><a href="#flow">🌡️ 資金情緒</a><a href="#rates">🏦 利率與 Fed</a><a href="#fx">💱 匯市商品</a><a href="#news">📰 重大新聞</a><a href="#ai">🤖 AI解析</a><a href="#tw">🇹🇼 台股連動</a><a href="#risk">⚠️ 風險</a><a href="#next">✅ 隔日觀察</a><a href="#sources">🔍 來源缺漏</a>
+ </nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap hero">
+  <div>
+   <p class="kicker">資料日 2026/12/17（週四，美東）收盤 · 台灣時間 12/18 清晨 · 每項數字見各區塊來源 · 紅漲綠跌（台灣慣例）</p>
+   <h1>晶片股連兩天狂飆，費半 +8.65% 站上萬點、標普大漲 3.19%；美光財報優於預期，盤後卻跌約 4%–6%</h1>
+   <div class="bigclose"><span class="num">7,196.60</span><span class="num chg up">▲ 222.52（+3.19%）</span></div>
+   <p class="mute" style="font-size:14px">標普 500 收盤，12/9 以來最高；本週由跌轉漲，約 +1.85%（自行計算）。11 大類股全數上漲（MoneyDJ、Alpha Vantage）。</p>
+   <div class="kfig">
+    <div><span class="num up">+8.65%</span><small>費城半導體，收 10,180.03（+810.10 點）；兩天合計 +15.2%，2002 年 11 月以來最大兩日漲幅</small></div>
+    <div><span class="num up">+4.14%</span><small>那斯達克，收 24,420.18；道瓊 +2.21%（+1,057.37 點）收 48,973.79</small></div>
+    <div><span class="num up">+11.75%</span><small>輝達收 137.77 美元，從 12/15 低點兩天反彈逾 15%</small></div>
+    <div><span class="num">636.1 億</span><small>美光 FY27 Q1 營收（美元），高於預期約 619–623 億；盤後跌約 4.3%–6%</small></div>
+   </div>
+   <div class="concl">
+    <b>📌 一句話結論：跌深的晶片股連兩天強力回補，帶動全面大漲；但美光「好財報、盤後跌」顯示記憶體的高期待已反映，加上殖利率逼近 5%，追高要小心。</b>
+    <ul>
+     <li><b>原因：</b>兩個月賣壓後的跌深回補，加上前一天美光與蘋果合作、對中國晶片出口可能放寬的消息延續；科技類股兩天漲 8.2%（MoneyDJ）。</li>
+     <li><b>現況：</b>科技 ETF +5.71% 領漲，11 類全紅；VIX 跌 14.26% 到 20.38；但 10 年期殖利率升到約 4.97%，就業數據強，1 月升息機率約 80%（Vistap）。</li>
+     <li><b>觀察：</b>美光盤後下跌能否在週五止穩；日銀今天的利率決議與四巫日結算。</li>
+    </ul>
+   </div>
+  </div>
+  <div class="ladder" aria-label="標普 500 關鍵價位">
+   <svg id="lad" role="img" aria-label="標普 500 收盤與近期關鍵價位"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="index">
+ <div class="wrap">
+  <h2>📈 指數：四大指數全面大漲，費半重回萬點，那指本週轉為大漲</h2>
+  <p class="mute">那斯達克收 12/3 以來最高、費半收 11/12 以來最高（MoneyDJ）。道瓊本週仍約持平。</p>
+  <div class="grid3" style="margin-top:16px">
+   <div class="stat"><span class="num">48,973.79</span><small>道瓊 · <span class="up">+1,057.37（+2.21%）</span></small></div>
+   <div class="stat"><span class="num">7,196.60</span><small>標普 500 · <span class="up">+222.52（+3.19%）</span></small></div>
+   <div class="stat"><span class="num">24,420.18</span><small>那斯達克 · <span class="up">+971.68（+4.14%）</span></small></div>
+   <div class="stat"><span class="num">10,180.03</span><small>費城半導體 · <span class="up">+810.10（+8.65%）</span>；盤中高 10,197.12</small></div>
+   <div class="stat"><span class="num">2,667.86</span><small>羅素 2000 · <span class="up">+61.09（+2.34%）</span></small></div>
+   <div class="stat"><span class="num">20.38</span><small>VIX 恐慌指數 · <span class="dn">−3.39（−14.26%）</span>，一週低點</small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>當日漲跌（%）</h3>
+    <div class="bars center" id="daybars"></div>
+   </div>
+   <div>
+    <h3>本週至今（12/14–12/17）漲跌（%）</h3>
+    <div class="bars center" id="wkbars"></div>
+    <p class="src">自行計算：以 12/11 收盤（標普 7,066.17；其他由前幾版收盤與漲跌回推）對 12/17 收盤。羅素、VIX 為約值。</p>
+   </div>
+  </div>
+  <p class="src">來源：<a href="https://news.cnyes.com/news/id/6697257">鉅亨網 12/18</a>、<a href="https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de">MoneyDJ 12/18</a>（相對高點、兩日漲幅）、<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap 12/17</a>（羅素、VIX）、<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當 12/18</a>（費半盤中高低點）。</p>
+ </div>
+</section>
+
+<section class="band" id="sector">
+ <div class="wrap">
+  <h2>🏭 類股：11 類全數上漲，科技 +5.71% 遙遙領先</h2>
+  <div class="grid2" style="margin-top:12px">
+   <div>
+    <h3>類股當日漲跌（%，SPDR 類股 ETF）</h3>
+    <div class="bars center" id="secbars"></div>
+    <p class="src">Alpha Vantage 12/17 收盤報價，11 檔全數查到。MoneyDJ 引述標普科技類股 +5.5%（指數口徑不同）。</p>
+   </div>
+   <div>
+    <h3>類股看點</h3>
+    <ul>
+     <li><b>科技領漲：</b>科技 ETF +5.71%；標普科技類股兩天漲 8.2%，是 2025 年 4 月 9–10 日以來最大兩日漲幅（MoneyDJ）。</li>
+     <li><b>能源第二：</b>油價再漲約 2.9%，能源 ETF +2.62%。</li>
+     <li><b>景氣循環跟漲：</b>工業 +2.20%、通訊 +2.13%、金融 +2.03%。</li>
+     <li><b>防禦類股落後：</b>必需消費 +0.34%、醫療 +0.83%，資金明顯偏向風險資產。</li>
+     <li><b>市場廣度明顯改善：</b>上漲 4,040 家、下跌 1,112 家；但站上 50 日均線的股票只有 29.1%（時空旅人，單一來源）。</li>
+    </ul>
+   </div>
+  </div>
+  <p class="src">來源：Alpha Vantage 報價（XLK、XLC、XLF、XLI、XLRE、XLE、XLV、XLU、XLB、XLP、XLY）、<a href="https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de">MoneyDJ</a>、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人 12/18</a>（廣度）。</p>
+ </div>
+</section>
+
+<section class="band" id="stocks">
+ <div class="wrap">
+  <h2>💎 重要觀察個股：輝達 +11.75%、AMD +11.60%、台積電 ADR +7.10%</h2>
+  <div class="scroll" style="margin-top:12px"><table class="stack">
+   <thead><tr><th>個股</th><th>12/17 收盤（美元）</th><th>漲跌</th><th>重點</th></tr></thead>
+   <tbody id="caps"></tbody>
+  </table></div>
+  <h3>當日其他大幅波動</h3>
+  <div class="chips"><span class="chip">安謀 ADR +12.77%</span><span class="chip">Moderna +9.61%</span><span class="chip">日月光 ADR +8.74%</span><span class="chip">聯電 ADR +7.29%</span><span class="chip">應用材料 +7.11%</span><span class="chip">高通 +6.87%</span><span class="chip">德州儀器 +6.45%</span><span class="chip">Anthropic +4.64%</span><span class="chip">SpaceX +3.53%</span><span class="chip">中華電 ADR −0.52%</span></div>
+  <p class="src">來源：<a href="https://news.cnyes.com/news/id/6697257">鉅亨網 12/18</a>（七巨頭、半導體、ADR）、<a href="https://n.yam.com/Article/20261218498565">蕃新聞 12/18</a>（台積電、AMD、日月光、聯電收盤價）、<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap</a>（特斯拉、Anthropic、SpaceX、Alphabet 價位）、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>（安謀、甲骨文以外的盤後價）、<a href="https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de">MoneyDJ</a>（Moderna、輝達紀錄）。</p>
+ </div>
+</section>
+
+<section class="band" id="earn">
+ <div class="wrap">
+  <h2>📊 重要個股財報：美光營收與指引都優於預期，盤後仍跌；Nike 中國衰退 29%</h2>
+  <h3>美光 MU（12/17 盤後公布，FY27 Q1，季底 12/3）</h3>
+  <div class="grid3" style="margin-top:8px">
+   <div class="stat"><span class="num up">636.1 億美元</span><small>營收，去年同期 136.4 億（約年增 366%）；預期約 619–623 億；公司原指引中位數 615 億</small></div>
+   <div class="stat"><span class="num up">39.93 美元</span><small>調整後 EPS，預期約 38.44；GAAP EPS 41.19；毛利率 87.0%</small></div>
+   <div class="stat"><span class="num up">680 億美元</span><small>FY27 Q2 營收指引（±15 億），預期約 669 億；EPS 指引 43.50 美元（±1.00）</small></div>
+  </div>
+  <ul style="margin-top:12px">
+   <li><b>其他：</b>雲端記憶體與核心資料中心事業 418 億美元，占營收 65.7%；調整後自由現金流 365.2 億美元；庫藏股授權增加 360 億美元；宣布在紐約州投資 250 億美元設立晶片封裝廠。</li>
+   <li><b>市場反應：</b>正常盤 +7.24% 收 859.81 美元（10/30 以來最高）；盤後跌約 4.3%–6%，時空旅人記 820.89（−4.5%，美東 17:03 前後）。新浪報導盤後跌幅一度擴大到 8.6%，未交叉證實。</li>
+  </ul>
+  <h3>Nike NKE（12/17 盤後公布，FY27 Q2）</h3>
+  <div class="grid3" style="margin-top:8px">
+   <div class="stat"><span class="num dn">110.2 億美元</span><small>營收，年減 11%，預期 110.9–111.5 億</small></div>
+   <div class="stat"><span class="num dn">0.37 美元</span><small>EPS，去年 0.53，預期 0.38–0.39；毛利率 40.8%（+20 bp）</small></div>
+   <div class="stat"><span class="num dn">−29%</span><small>大中華區營收降到 10.1 億美元（排除匯率 −32%）</small></div>
+  </div>
+  <ul style="margin-top:12px">
+   <li><b>指引：</b>維持 FY27 展望：營收高個位數衰退、調整後 EPS 1.15–1.35 美元（市場預期 1.25）。</li>
+   <li><b>市場反應：</b>盤後跌逾 2%（FX Leaders，確切幅度查不到）。</li>
+  </ul>
+  <h3>Accenture、General Mills（12/17 盤前公布）</h3>
+  <ul>
+   <li><b>Accenture ACN（FY27 Q1）：</b>營收 194 億美元、美元計年增 4%；EPS 4.06 美元；新訂單 215 億美元；全年營收成長 3%–6%、EPS 14.11–14.53 美元維持不變。盤前一度 +6.5%（Unusual Whales）；時空旅人記收盤 −3.13%、指引不如預期（單一來源，未交叉證實）。</li>
+   <li><b>General Mills GIS（FY27 Q2）：</b>淨銷售 47 億美元、有機銷售 −2%；調整後 EPS 1.06 美元；全年 EPS 3.00–3.20 美元，預計落在下緣。盤前 +0.3%–0.9%；收盤漲跌本版查不到。</li>
+  </ul>
+  <h3>即將公布與最近一季（時間為台灣時間）</h3>
+  <div class="scroll" style="margin-top:12px"><table class="stack">
+   <thead><tr><th>個股</th><th>下次公布</th><th>最近一季（公布日）</th><th>重點：營收、成長、獲利、指引</th></tr></thead>
+   <tbody>
+    <tr><td><b>下週（12/21–12/25）</b></td><td colspan="3" style="text-align:left">本版未查到已確認的大型公司財報行事曆，見缺漏清單。</td></tr>
+    <tr><td><b>台積電 TSM</b></td><td>預估 1 月中旬</td><td>2026 Q3（10/15）</td><td>營收 467.2 億美元，美元計年增 41.2%；毛利率 66.4%；EPS 新台幣 29.43 元。Q4 指引營收 523–543 億美元、毛利率 65%–67%。</td></tr>
+    <tr><td><b>特斯拉 TSLA</b></td><td>預估 1 月下旬</td><td>2026 Q3（10/21）</td><td>營收 280.5 億美元，與去年持平；調整後 EPS 0.48 美元；GAAP 淨利年減 43%。</td></tr>
+    <tr><td><b>Meta META</b></td><td>預估 1 月下旬</td><td>2026 Q3（10/21）</td><td>營收 646 億美元，年增 26%；EPS 3.83 美元（扣除法律費用 7.40 美元）。Q4 營收指引 730–760 億美元。</td></tr>
+    <tr><td><b>微軟 MSFT</b></td><td>預估 1 月下旬</td><td>FY27 Q1（10/28）</td><td>營收 923 億美元，年增 19%；Azure 成長 48%；單季資本支出 452 億美元。</td></tr>
+    <tr><td><b>蘋果 AAPL</b></td><td>預估 1 月下旬到月底</td><td>FY26 Q4（11/2 報導）</td><td>營收 1,145 億美元，年增 12%；EPS 2.10 美元。</td></tr>
+    <tr><td><b>Alphabet GOOGL</b></td><td>預估 2 月上旬</td><td>2026 Q3（10/28）</td><td>營收 1,275.8 億美元，年增 25%；Google 雲端 307 億美元，年增 103%；營業利益 405.8 億美元。</td></tr>
+    <tr><td><b>亞馬遜 AMZN</b></td><td>預估 2 月上旬</td><td>2026 Q3（10/29）</td><td>營收 2,019 億美元，年增 12%；AWS 460 億美元，年增 39%。Q4 營收指引 2,400–2,470 億美元。</td></tr>
+    <tr><td><b>AMD</b></td><td>預估 2 月上旬</td><td>2026 Q3（11/3）</td><td>營收 134 億美元，年增 45%；資料中心 85 億美元，年增 97%。Q4 營收指引約 170 億美元。</td></tr>
+    <tr><td><b>輝達 NVDA</b></td><td>預估 2 月下旬</td><td>FY27 Q3（11/17）</td><td>營收 1,158 億美元，年增 103%；資料中心 1,076 億美元；毛利率 74.8%。Q4 營收指引 1,300 億美元。</td></tr>
+    <tr><td><b>博通 AVGO</b></td><td>預估 3 月上旬</td><td>FY26 Q4（12/9）</td><td>營收 354.4 億美元，年增 97%；AI 晶片營收 223 億美元，年增 245%。FY27 Q1 營收指引 387 億美元。</td></tr>
+    <tr><td><b>甲骨文 ORCL</b></td><td>預估 3 月中旬</td><td>FY27 Q2（12/14）</td><td>營收 221 億美元，年增 38%；調整後 EPS 2.04 美元；自由現金流 −244 億美元。</td></tr>
+    <tr><td><b>Jabil JBL</b></td><td>預估 3 月中旬</td><td>FY27 Q1（12/16）</td><td>核心 EPS 4.96 美元（預期 4.05）；全年核心 EPS 指引上調到 22.25 美元；AI 營收預估約 276 億美元。</td></tr>
+    <tr><td><b>Lennar LEN</b></td><td>預估 3 月中旬</td><td>FY26 Q4（12/16）</td><td>營收 76.5 億美元，年減 18%；調整後 EPS 0.79 美元（預期 1.43）。12/17 盤前 −6.3%。</td></tr>
+    <tr><td><b>美光 MU</b></td><td>預估 3 月下旬</td><td>FY27 Q1（12/17）</td><td>見上方。</td></tr>
+    <tr><td><b>Nike、Accenture、General Mills</b></td><td>預估 3 月下旬</td><td>12/17</td><td>見上方。</td></tr>
+   </tbody>
+  </table></div>
+  <h3>判讀</h3>
+  <ul>
+   <li><b>美光是「好消息、壞反應」：</b>營收、EPS、下季指引都高於預期，但股價財報前兩天已漲約 15%，市場要的是「大幅超越」，盤後回吐屬於利多出盡。</li>
+   <li><b>消費端偏弱：</b>Nike 大中華區衰退 29%、General Mills 指引落在下緣，和科技股的強勢形成對比。</li>
+  </ul>
+  <p class="src">來源：<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當 12/18</a>（美光完整數字、預期）、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人 12/18</a>（美光盤後價、庫藏股、Accenture 收盤）、<a href="https://n.yam.com/Article/20261218498565">蕃新聞</a>（美光事業別）、<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap</a>（美光去年同期營收、GAAP 淨利）、<a href="https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de">MoneyDJ</a>（美光盤後約 −6%、紐約廠）、<a href="https://www.fxleaders.com/news/2026/12/17/nke-slips-as-nike-misses-q2-earnings-but-keeps-fy2027-outlook/">FX Leaders 12/17</a>（Nike）、<a href="https://unusualwhales.com/news/premarket-brief-stocks-accenture-lennar-2026-12-17">Unusual Whales 12/17</a>（Accenture、Lennar 盤前）、<a href="https://unusualwhales.com/news/general-mills-q2-earnings-fiscal-2027-outlook-stock-2026-12-17">Unusual Whales 12/17</a>（General Mills）。其他公司最近一季數字沿用前幾版已查證來源；下次公布日皆為依去年同季推估。</p>
+ </div>
+</section>
+
+<section class="band" id="flow">
+ <div class="wrap">
+  <h2>🌡️ 資金與情緒：VIX 跌回 20 附近，資金全面回到風險資產</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">+5.02%</span><small>NYSE FANG+ 指數，收 17,373.78</small></div>
+   <div class="stat"><span class="num dn">20.38</span><small>VIX，−14.26%，一週低點</small></div>
+   <div class="stat"><span class="num">4,040 : 1,112</span><small>上漲對下跌家數，上漲成交量占 81.8%（時空旅人）</small></div>
+  </div>
+  <h3>類股 ETF 成交量（百萬股，Alpha Vantage）</h3>
+  <div class="bars" id="volbars"></div>
+  <h3>判讀</h3>
+  <ul>
+   <li><b>金融賣壓再減：</b>XLF 成交約 4,458 萬股，低於週三約 5,542 萬股，且漲 2.03%。</li>
+   <li><b>跌深回補為主：</b>52 週新高只有 73 家、新低 205 家，站上 200 日均線的股票只有 27.9%（時空旅人），中長期趨勢還沒有修復。</li>
+   <li><b>加密資產反彈：</b>比特幣漲約 4.6%–4.7% 到約 45,950 美元。</li>
+   <li><b>Put/Call 比本版查不到。</b></li>
+  </ul>
+  <p class="src">來源：<a href="https://news.cnyes.com/news/id/6697257">鉅亨網</a>（FANG+）、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>（市場廣度）、<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap</a>（VIX、比特幣）、Alpha Vantage 報價（成交量）。</p>
+ </div>
+</section>
+
+<section class="band" id="rates">
+ <div class="wrap">
+  <h2>🏦 美債殖利率與 Fed：10 年期逼近 5%，1 月升息機率約八成</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">約 4.97%</span><small>10 年期，約 +7.6 bp（Vistap 4.971%；時空旅人記 4.99%）</small></div>
+   <div class="stat"><span class="num up">18.1 萬</span><small>初領失業金人數，預期 19.5 萬，57 年多來最低（MoneyDJ）</small></div>
+   <div class="stat"><span class="num">約 80%</span><small>CME FedWatch 1 月升息機率（Vistap）；目前區間 4.00–4.25%</small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>10 年期美債殖利率，近 3 個月（%）</h3>
+    <svg class="pc" id="ylc" role="img" aria-label="10 年期美債殖利率近三個月走勢"></svg>
+    <p class="src">9/11–12/10 用財政部 H.15 官方日資料（Alpha Vantage，前幾版抓取）；12/11 起為媒體收盤值（虛線），口徑略不同。</p>
+   </div>
+   <div>
+    <h3>Fed 預期與總經</h3>
+    <ul>
+     <li><b>就業強：</b>初領 18.1 萬，續領約 165 萬（Vistap）至 168.3 萬（鉅亨網），兩家數字不同。</li>
+     <li><b>通膨壓力：</b>11 月進口物價月增 0.8%，預期 −0.2%（Vistap、時空旅人）。</li>
+     <li><b>房市與製造業轉弱：</b>11 月新屋開工 119.1 萬戶（預期 125 萬）、建照 119 萬（預期 130 萬）；費城 Fed 製造業指數 2.3（預期 10）；30 年房貸利率 7.15%（Vistap）。</li>
+     <li><b>官員：</b>Fed 官員普遍同意要壓住通膨，但在討論還要升多少（鉅亨網、MoneyDJ）；12/9 升息時官員暗示 2027 年至少再升兩碼（Vistap）。</li>
+     <li><b>其他天期（單一來源）：</b>2 年期 4.81%、30 年期 5.38%（時空旅人）。</li>
+    </ul>
+   </div>
+  </div>
+  <p class="src">來源：<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap</a>、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>、<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當</a>、<a href="https://news.cnyes.com/news/id/6697257">鉅亨網</a>、<a href="https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de">MoneyDJ</a>。</p>
+ </div>
+</section>
+
+<section class="band" id="fx">
+ <div class="wrap">
+  <h2>💱 匯市與商品：美元回落、油價與黃金同步走高</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num dn">106.05</span><small>美元指數，−0.53%（時空旅人；Vistap 也寫美元走弱）</small></div>
+   <div class="stat"><span class="num up">80.63</span><small>西德州原油，約 +2.9%</small></div>
+   <div class="stat"><span class="num up">約 3,720</span><small>黃金期貨，約 +2.2%–2.3%</small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>主要報價</h3>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>品項</th><th>12/17</th><th>變動／說明</th></tr></thead>
+     <tbody id="fxt"></tbody>
+    </table></div>
+   </div>
+   <div>
+    <h3>美元兌新台幣，近 3 個月（國際報價收盤，至 12/11）</h3>
+    <svg class="pc" id="fxc" role="img" aria-label="美元兌新台幣近三個月走勢"></svg>
+    <p class="src">走勢圖為前幾版 Alpha Vantage 國際報價，至 12/11；12/17 台北收盤 33.120（蕃新聞）。</p>
+   </div>
+  </div>
+  <p style="margin-top:10px"><b>🤖 AI 研判：</b>美元從 21 個月高點小幅回落，對外資匯入台股的壓力稍減；但油價連兩天大漲、黃金回升，代表通膨與避險需求都還在，對降息沒有幫助。</p>
+  <p class="src">來源：<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>（美元指數、日圓）、<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當</a>（原油、黃金、比特幣）、<a href="https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/">Vistap</a>（原油、黃金、比特幣）、<a href="https://n.yam.com/Article/20261218498565">蕃新聞</a>（新台幣）。</p>
+ </div>
+</section>
+
+<section class="band" id="news">
+ <div class="wrap">
+  <h2>📰 產業與公司重大新聞：美光財報與紐約廠、出口管制作證、歐央行升息</h2>
+  <p class="mute">只收錄查證過發布日期的新聞；「可能影響」為 AI 研判。</p>
+  <div class="newsl" id="newsl"></div>
+ </div>
+</section>
+
+<section class="band" id="ai" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>🤖 AI 解析：跌深反彈力道強，但利率與美光盤後是兩個煞車</h2>
+  <p class="mute">以下是 AI 根據本頁已查證的公開數據所做的推論，不是投資建議。查不到的數據（例如 Put/Call 比、歐元與布蘭特收盤）沒有拿來推論。</p>
+
+  <h3>盤勢解讀</h3>
+  <ul>
+   <li><b>反彈從晶片擴散到全市場：</b>週三只有科技領漲，週四 11 類全紅、上漲家數是下跌的 3.6 倍，反彈品質比前一天好。</li>
+   <li><b>但多數股票仍在長期均線之下：</b>只有約 28% 站上 200 日均線，新低家數仍多於新高，比較像空頭中的強彈。</li>
+   <li><b>利率沒有配合：</b>初領失業金創 57 年新低、進口物價上升，10 年期升到約 4.97%，1 月升息機率約八成，評價壓力仍在。</li>
+   <li><b>美光盤後是溫度計：</b>財報全面優於預期卻下跌，代表記憶體族群短線已漲多，週五晶片股可能先震盪。</li>
+  </ul>
+
+  <h3>訊號儀表板</h3>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>訊號</th><th>12/17 數據</th><th>AI 判讀</th><th>方向</th></tr></thead>
+   <tbody id="sig"></tbody>
+  </table></div>
+
+  <h3>三種情境推演（週五到下週，以標普 500 為準）</h3>
+  <div class="grid3" id="scen"></div>
+  <p class="src">權重為 AI 依目前數據的主觀判斷，會隨每天數據更新。7,196.60 為 12/17 收盤；7,066.17 為 12/11 收盤；6,974.08 為 12/16 收盤。都不是支撐或壓力保證。</p>
+
+  <h3>判讀思路</h3>
+  <ol class="act">
+   <li><b>美光盤後：</b>正常盤能否收復盤後跌幅，決定記憶體與台股相關族群週五的方向。</li>
+   <li><b>日銀（12/18）：</b>市場預期升息到 1.50%（火星人的地球便當），日圓在 162 附近，意外鷹派可能引發套利交易回補。</li>
+   <li><b>四巫日：</b>週五期權結算，加上兩天大漲後的獲利了結，波動可能放大。</li>
+   <li><b>殖利率：</b>10 年期站上 5% 會直接壓縮科技股評價。</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="tw">
+ <div class="wrap">
+  <h2>🇹🇼 對台股的連動：台指期夜盤 +1,538 點收 40,075，台積電 ADR 溢價擴大到約 13%</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">40,075</span><small>台指期夜盤，+1,538 點（+3.99%）（火星人的地球便當；三立、ETtoday 同為 +1,538 點）</small></div>
+   <div class="stat"><span class="num up">357.07</span><small>台積電 ADR（美元），+7.10%；換算每股約新台幣 2,365 元，溢價 13.17%（蕃新聞）；盤後再跌約 2.3%；台積電期貨夜盤 +87 元</small></div>
+   <div class="stat"><span class="num up">38,267.23</span><small>加權指數 12/17 收盤，+1,400.71 點（+3.80%）</small></div>
+  </div>
+  <ul style="margin-top:12px">
+   <li><b>12/17 台股：</b>櫃買指數 +4.37% 收 303.62；台積電收 2,090 元（+3.47%）；外資賣超 96.2 億元，投信、自營商買超（法人合計與投信金額各家不同，見缺漏）；成交金額各家記載也不一致。</li>
+   <li><b>ADR：</b>台積電 +7.10%、日月光 +8.74%（溢價 4.94%）、聯電 +7.29%（溢價 5.25%）。</li>
+   <li><b>受惠族群：</b>AI 晶片與伺服器（輝達 +11.75%、AMD +11.60%）、半導體設備（應用材料 +7.11%）、封測。</li>
+   <li><b>留意：</b>美光盤後下跌對記憶體股是逆風；外資台指期淨空單增加 2,364 口到 101,935 口，融資增加 48.79 億元（三立），籌碼偏散戶。</li>
+   <li><b>央行：</b>時空旅人報導台灣央行 12/17 升息半碼到 2.125%（單一來源，未交叉證實）。</li>
+  </ul>
+  <p class="src">來源：<a href="https://www.mirrormedia.mg/external/setn_1957639">鏡週刊／三立 12/18</a>（夜盤、法人、期貨空單、融資）、<a href="https://finance.ettoday.net/news/3290741">ETtoday</a>（夜盤）、<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當</a>（夜盤收盤、櫃買）、<a href="https://n.yam.com/Article/20261218498565">蕃新聞</a>（ADR 溢價）、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>（ADR 盤後、央行）。</p>
+ </div>
+</section>
+
+<section class="band" id="risk">
+ <div class="wrap">
+  <h2>⚠️ 風險矩陣：殖利率逼近 5% 與 1 月升息升到最高，反彈後的獲利了結是新風險</h2>
+  <p class="mute">以下為分析研判，不是官方數據。</p>
+  <div class="rlabel" style="margin-top:12px">
+   <div class="ax">發生機率 ↑</div>
+   <div>
+    <div class="risk">
+     <div class="hd">影響中</div><div class="hd">影響高</div><div class="hd">影響極高</div>
+     <div class="cell r2"><b>美光盤後拖累記憶體</b><br>財報優於預期仍跌 4%–6%</div>
+     <div class="cell r3"><b>1 月再升息</b><br>FedWatch 約 80%，初領失業金 57 年新低</div>
+     <div class="cell r3"><b>殖利率站上 5%</b><br>10 年期約 4.97%，單日 +7.6 bp</div>
+     <div class="cell r2"><b>四巫日與獲利了結</b><br>費半兩天 +15.2%，短線過熱</div>
+     <div class="cell r3"><b>反彈只是空頭強彈</b><br>只有 28% 股票站上 200 日線</div>
+     <div class="cell r2"><b>油價續漲</b><br>西德州 80.63，進口物價 +0.8%</div>
+     <div class="cell r1"><b>日銀升息</b><br>預期到 1.50%，套利交易回補</div>
+     <div class="cell r1"><b>對中晶片出口變數</b><br>貝森特排除出售優於 H200 的晶片</div>
+     <div class="cell r1"><b>消費轉弱</b><br>Nike 大中華區 −29%</div>
+    </div>
+    <p class="mute" style="font-size:13px;margin-top:6px">由上到下：機率高 → 低。</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="next">
+ <div class="wrap grid2">
+  <div>
+   <h2>✅ 隔日觀察與行動摘要</h2>
+   <ol class="act">
+    <li><b>價位：</b>標普 500 能否守住 7,066.17（12/11 收盤）之上；跌回 7,000 以下代表兩天反彈回吐過半。</li>
+    <li><b>美光與記憶體：</b>美光正常盤能否收復盤後跌幅（盤後約 820 美元）。</li>
+    <li><b>日銀與四巫日：</b>日銀決議、日圓走勢，以及結算日的波動。</li>
+    <li><b>殖利率：</b>10 年期是否站上 5%。</li>
+    <li><b>台股：</b>夜盤 40,075 點的漲幅能否在現貨守住；外資是否停止賣超與加碼期貨空單。</li>
+   </ol>
+  </div>
+  <div>
+   <h3 style="margin-top:0">📅 接下來的事件（美東時間，台灣時間多為隔日清晨）</h3>
+   <div class="cal" id="cal"></div>
+   <p class="src">來源：前幾版 <a href="https://mlq.ai/news/week-ahead-oracle-micron-us-retail-sales-and-three-rate-decisions/">MLQ.ai 行事曆（12/11）</a>、<a href="https://vocus.cc/article/6b246402fd89780001219594">時空旅人</a>（12/23 GDP 與 PCE）、<a href="https://vocus.cc/article/6b24651cfd8978000121c5d4">火星人的地球便當</a>（日銀預期）。四巫日依每月第三個週五推算；聖誕節休市依交易所慣例。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="sources">
+ <div class="wrap">
+  <h2>🔍 資料來源與缺漏</h2>
+  <div class="grid2" style="margin-top:12px">
+   <div>
+   <h3>這版查不到的數字</h3>
+   <ul class="miss">
+    <li>歐元、布蘭特原油收盤；Put/Call 比</li>
+    <li>標普 500 盤中最高、最低點</li>
+    <li>Nike 盤後確切跌幅、General Mills 收盤漲跌；Accenture 收盤只有單一來源</li>
+    <li>下週（12/21–12/25）大型公司財報行事曆；英央行決議細節只有單一來源</li>
+    <li>其他公司下次財報日尚未公告（頁面標為預估）</li>
+   </ul>
+   </div>
+   <div>
+   <h3>找過的地方與限制</h3>
+   <p>收盤數字以鉅亨網、MoneyDJ、Vistap、蕃新聞、時空旅人、火星人的地球便當、鏡週刊／三立交叉比對；類股用 Alpha Vantage SPDR ETF 報價，11 檔都有。</p>
+   <details><summary>數字有出入的地方</summary>
+    <p>輝達：+11.75%（多數來源）與 +11.9%（鉅亨網）。台積電 ADR：357.07（+7.10%，蕃新聞、時空旅人、鉅亨網）與 354.98（+6.47%，火星人的地球便當），採前者。Moderna：+9.61%（MoneyDJ、鉅亨網）與 +15.31%，採前者。10 年期：4.971%、約 4.97% 與 4.99%。原油：Vistap 寫 +2.69（+3.45%），但與前一天 78.34 不合，採約 +2.9%。美光盤後：−4.3% 到 −6%，新浪另報一度 −8.6%。台股 12/17 法人：三大法人合計買超 129.5 億（投信 168.8 億，時空旅人）與 155.8 億（投信 195.1 億，三立）；成交金額 8,154.9 億、7,566.73 億、7,366.7 億三種記載。續領失業金 165 萬與 168.3 萬。Alphabet 價位 Vistap 內文與標題不一致，只採漲幅 +5.23%。</p>
+   </details>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p style="opacity:.75">資料日 2026/12/17（美東）· 整理於 2026/12/18（台北）</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const cbar=(rows,max,unit='')=>rows.map(([l,v,s])=>{const w=Math.min(50,Math.abs(v)/max*50);const pos=v<0?`right:50%;width:${w}%;background:var(--dn)`:`left:50%;width:${w}%;background:var(--up)`;return `<div class="bar"><span>${l}</span><span class="t"><i style="${pos}"></i></span><span class="v ${v<0?'dn':'up'}">${s??((v>0?'+':'')+fmt(v)+unit)}</span></div>`}).join('');
+
+$('daybars').innerHTML=cbar([['道瓊',2.21],['標普 500',3.19],['那斯達克',4.14],['費城半導體',8.65],['羅素 2000',2.34],['VIX',-14.26]],15,'%');
+$('wkbars').innerHTML=cbar([['道瓊',-0.04],['標普 500',1.85],['那斯達克',3.53],['費城半導體',11.05],['羅素 2000',0.9,'約 +0.9%'],['VIX',-13,'約 −13%']],15,'%');
+const sec=[['資訊科技',5.71],['能源',2.62],['工業',2.20],['通訊服務',2.13],['金融',2.03],['公用事業',1.81],['非必需消費',1.79],['原物料',1.11],['房地產',1.03],['醫療保健',0.83],['必需消費',0.34]];
+$('secbars').innerHTML=cbar(sec,6,'%');
+
+const vol=[['金融 XLF',44.58],['能源 XLE',29.30],['公用 XLU',24.64],['科技 XLK',15.12],['必需 XLP',13.17],['醫療 XLV',11.31],['原物料 XLB',10.88],['工業 XLI',9.04],['通訊 XLC',7.59],['非必需 XLY',7.24],['房地產 XLRE',6.96]];
+$('volbars').innerHTML=vol.map(([l,v])=>`<div class="bar"><span>${l}</span><span class="t"><i style="left:0;width:${v/50*100}%;background:var(--ink)"></i></span><span class="v">${fmt(v)}</span></div>`).join('');
+
+const caps=[
+['蘋果 AAPL','—',0.66,'漲幅最小的七巨頭'],
+['微軟 MSFT','—',4.00,'鉅亨網記約 +4%'],
+['Alphabet GOOGL','—',5.23,'Vistap 價位前後不一，未採用'],
+['亞馬遜 AMZN','—',3.65,'—'],
+['Meta META','—',3.82,'—'],
+['輝達 NVDA','137.77',11.75,'12/4 以來最高收盤；兩天反彈逾 15%'],
+['特斯拉 TSLA','376.03',3.43,'Vistap 數字'],
+['博通 AVGO','—',7.87,'—'],
+['台積電 ADR TSM','357.07',7.10,'溢價 13.17%；盤後 −2.3%'],
+['AMD','507.18',11.60,'—'],
+['美光 MU','859.81',7.24,'財報優於預期，盤後跌約 4.3%–6%'],
+['高通 QCOM','—',6.87,'—'],
+['甲骨文 ORCL','—',6.80,'時空旅人、火星人的地球便當'],
+['Moderna MRNA','—',9.61,'癌症疫苗合併 Keytruda 試驗結果'],
+['Anthropic ANT','137.50',4.64,'Claude 推出語音輸入新功能'],
+['Accenture ACN','—',-3.13,'單一來源；盤前曾 +6.5%']];
+$('caps').innerHTML=caps.map(r=>`<tr><td>${r[0]}</td><td class="num" style="font-size:18px">${r[1]}</td><td class="${r[2]<0?'dn':r[2]>0?'up':''}">${r[2]>0?'+':''}${r[2].toFixed(2)}%</td><td style="text-align:left">${r[3]}</td></tr>`).join('');
+
+const fxr=[['美元指數 DXY','106.05','−0.53%，從 21 個月高點回落（時空旅人）'],['歐元 EUR/USD','缺漏','本版查不到；歐央行升息一碼'],['日圓 USD/JPY','約 162.12','週五日銀決議'],['新台幣 USD/TWD','33.120','12/17 台北收盤（蕃新聞）；時空旅人記約 33.07'],['西德州原油','80.63','約 +2.9%'],['布蘭特原油','缺漏','本版查不到'],['黃金','約 3,720','期貨 3,720.30–3,720.80，約 +2.2%–2.3%'],['比特幣','約 45,950','約 +4.6%–4.7%']];
+$('fxt').innerHTML=fxr.map(r=>`<tr><td>${r[0]}</td><td class="num" style="font-size:18px">${r[1]}</td><td style="text-align:left">${r[2]}</td></tr>`).join('');
+
+const nws=[
+['財報','12/17','美光 FY27 Q1 營收 636.1 億美元、EPS 39.93 美元，下季營收指引 680 億美元，均優於預期；盤後仍跌約 4%–6%','記憶體族群短線利多出盡，台股記憶體與相關供應鏈週五可能震盪。','火星人的地球便當','https://vocus.cc/article/6b24651cfd8978000121c5d4'],
+['半導體','12/17','美光宣布在紐約州投資 250 億美元設立晶片封裝廠','美國本土先進封裝產能擴張，長期對台灣封測是競爭也是合作。','鉅亨網','https://news.cnyes.com/news/id/6697257'],
+['政策','12/17','商務部長盧特尼克參院作證：輝達擋下對新加坡 Megaspeed 的管制晶片銷售是對的；財長貝森特排除對中出售優於 H200 的晶片','出口管制不再加碼的疑慮降低，但對中放寬有上限。分析師認為輝達大漲與作證無關。','MoneyDJ','https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de'],
+['財報','12/17','Nike 營收 110.2 億美元年減 11%，大中華區衰退 29%，盤後跌逾 2%','中國消費仍弱，對台灣運動鞋代工族群是逆風。','FX Leaders','https://www.fxleaders.com/news/2026/12/17/nke-slips-as-nike-misses-q2-earnings-but-keeps-fy2027-outlook/'],
+['總經','12/17','初領失業金 18.1 萬人，57 年多來最低；11 月進口物價月增 0.8%','勞動市場與通膨都偏熱，1 月升息機率約八成。','Vistap','https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/'],
+['央行','12/17','歐洲央行升息一碼，存款利率到 2.75%；英國央行意外按兵不動在 4.00%','全球升息循環延續，但步調開始分歧。','火星人的地球便當','https://vocus.cc/article/6b24651cfd8978000121c5d4'],
+['生技','12/17','Moderna 實驗性癌症疫苗合併默克 Keytruda，在膀胱癌中期試驗延長無病存活，股價 +9.61%','生技類股情緒轉好，影響有限。','MoneyDJ','https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=60efe015-d063-4af8-ab07-350956cd90de'],
+['房市','12/17','11 月新屋開工 119.1 萬戶、建照 119 萬戶，都低於預期；費城 Fed 指數 2.3','高利率持續壓抑房市與製造業。','Vistap','https://vistapglobal.com/stock-market-today-december-17-2026-nvidia-strongly-rebounds-as-all-sp-500-sectors-along-go-along-for-green-ride-ant-eprx-googl-mood-mu-nvda-ser-spcx-tsla-tsm-wimi/']];
+$('newsl').innerHTML=nws.map(([t,d,h,im,src,u])=>`<div class="nw"><div class="tg">${t} · ${d}</div><h4>${h}</h4><div class="im"><b>可能影響：</b>${im}</div><div class="src">來源：<a href="${u}">${src}</a></div></div>`).join('');
+
+const sig=[['指數','標普 +3.19%、那指 +4.14%，連兩天上漲','強勁反彈',1],
+['費城半導體','+8.65%，兩天 +15.2%','短線過熱',0],
+['類股廣度','11 類全漲，上漲家數 3.6 倍','反彈擴散',1],
+['長期趨勢','約 28% 股票站上 200 日線','空頭未扭轉',-1],
+['VIX','20.38，−14.26%','恐慌明顯降溫',1],
+['10 年期殖利率','約 4.97%，+7.6 bp','評價壓力',-1],
+['初領失業金','18.1 萬，57 年新低','升息壓力',-1],
+['美光盤後','−4% 到 −6%','利多出盡',-1],
+['美元指數','106.05，−0.53%','壓力稍減',0]];
+const tag=d=>d<0?'<span class="dn">偏空</span>':d>0?'<span class="up">偏多</span>':'<span>中性</span>';
+$('sig').innerHTML=sig.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td><td style="text-align:left">${r[2]}</td><td>${tag(r[3])}</td></tr>`).join('');
+
+const sc=[['偏空：回吐漲幅','30%','var(--dn)',['美光盤後跌勢延續','殖利率站上 5%','日銀意外鷹派'],'跌回 7,066.17 以下，甚至測試 7,000'],
+['中性：高檔震盪','45%','var(--mute)',['四巫日結算震盪','晶片股獲利了結、其他類股撐盤','等下週 PCE'],'在 7,066.17 至 7,250 之間'],
+['偏多：反彈延續','25%','var(--up)',['美光收復盤後跌幅','殖利率回落到 4.9% 以下','VIX 跌破 20'],'站穩 7,200 之上']];
+$('scen').innerHTML=sc.map(([t,w,c,cond,tg])=>`<div class="stat" style="border-top-color:${c}"><b style="font-size:18px">${t}</b><span class="num" style="color:${c}">${w}</span><small>AI 主觀權重</small><ul style="padding-left:18px;margin:8px 0">${cond.map(x=>`<li>${x}</li>`).join('')}</ul><b>目標：</b>${tg}</div>`).join('');
+
+const cal=[['12/18 五','日本央行利率決議（預期升到 1.50%）；密大消費者信心；四巫日；台股週選擇權結算'],['12/21 一','Anthropic 開盤前納入那斯達克 100'],['12/23 三','美國第三季 GDP 終值、PCE 物價指數'],['12/25 五','聖誕節，美股休市'],['1/26–27','下次 FOMC 會議']];
+$('cal').innerHTML=cal.map(([d,t])=>`<div><b>${d}</b><span>${t}</span></div>`).join('');
+
+const lad=$('lad');
+const lv=[[7250,'7,250　情境上緣',1],[7196.60,'7,196.60　12/17 收盤',2],[7066.17,'7,066.17　12/11 收盤',0],[7000,'7,000　整數關卡',0],[6974.08,'6,974.08　前一日（12/16）收盤',1]];
+const drawL=()=>{const W=lad.clientWidth,H=lad.clientHeight;if(!W||!H)return;const top=7280,bot=6930,y=v=>(top-v)/(top-bot)*H;
+let s=`<rect x="${W*0.08}" y="${y(7196.60)}" width="${W*0.22}" height="${y(6974.08)-y(7196.60)}" fill="#ff5a4e" opacity=".9"/>`;
+s+=`<text x="${W*0.19}" y="${y(7230)}" text-anchor="middle" fill="#fff" font-family="Sofia Sans Condensed" font-weight="800" font-size="${Math.max(22,W*0.06)}">+3.19%</text>`;
+lv.forEach(([v,t,k])=>{const yy=y(v);const dy=v==6974.08?22:-6;s+=`<line x1="${W*0.34}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#fff" stroke-opacity="${k==1?.5:.85}" stroke-dasharray="${k==1?'5 5':''}" stroke-width="${k==2?3:1}"/><text x="${W*0.36}" y="${yy+dy}" fill="#fff" font-size="${k==2?17:14}" font-weight="${k==2?700:400}" font-family="Noto Sans TC">${t}</text>`});
+s+=`<text x="${W*0.08}" y="${y(6950)}" fill="#fff" opacity=".85" font-size="13" font-family="Noto Sans TC">紅色區塊＝前一日收盤到今日收盤的漲幅</text>`;
+s+=`<text x="${W*0.08}" y="${H-14}" fill="#fff" opacity=".85" font-size="13" font-family="Noto Sans TC">標普 500 關鍵價位（收盤價，盤中高低點缺漏）</text>`;
+lad.innerHTML=s};
+const ro1=new ResizeObserver(drawL);ro1.observe(lad);
+
+const line=(svg,data,mx,mn,grid,fmtG,ref,last)=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const L=44,R=10,T=14,B=26;const x=i=>L+i*(W-L-R)/(data.length-1),y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+let s='';grid.forEach(g=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(g)}" y2="${y(g)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(g)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtG(g)}</text>`});
+if(ref)s+=`<line x1="${L}" x2="${W-R}" y1="${y(ref[0])}" y2="${y(ref[0])}" stroke="var(--up)" stroke-dasharray="4 4"/><text x="${L+4}" y="${y(ref[0])-5}" font-size="12" fill="var(--up)">${ref[1]}</text>`;
+const n=data.length-last;
+s+=`<path d="${data.slice(0,n).map((d,i)=>(i?'L':'M')+x(i)+' '+y(d[1])).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+if(last){s+=`<path d="${data.slice(n-1).map((d,j)=>(j?'L':'M')+x(n-1+j)+' '+y(d[1])).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 3"/>`;for(let i=n;i<data.length;i++)s+=`<circle cx="${x(i)}" cy="${y(data[i][1])}" r="5" fill="var(--acc)"/>`}
+const step=W<500?21:10;data.forEach((d,i)=>{if(i%step&&i!=data.length-1)return;s+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i==data.length-1?'end':'middle'}" font-size="12" fill="currentColor" opacity=".6">${d[0]}</text>`});
+svg.innerHTML=s};
+
+const ten=[['09/11',4.96],['09/14',4.97],['09/15',5],['09/16',5.01],['09/17',4.94],['09/18',5.01],['09/21',4.96],['09/22',4.96],['09/23',5.11],['09/24',5.18],['09/25',5.17],['09/28',5.24],['09/29',5.26],['09/30',5.29],['10/01',5.24],['10/02',5.28],['10/05',5.31],['10/06',5.27],['10/07',5.28],['10/08',5.22],['10/09',5.24],['10/13',5.21],['10/14',5.19],['10/15',5.1],['10/16',5.09],['10/19',5.15],['10/20',5.12],['10/21',5.13],['10/22',4.96],['10/23',5],['10/26',5],['10/27',4.99],['10/28',5.05],['10/29',4.98],['10/30',4.94],['11/02',4.91],['11/03',4.95],['11/04',4.9],['11/05',4.84],['11/06',4.86],['11/09',4.88],['11/10',4.98],['11/12',5.1],['11/13',5.15],['11/16',5.12],['11/17',5.1],['11/18',5.07],['11/19',5.04],['11/20',4.92],['11/23',4.92],['11/24',4.91],['11/25',4.85],['11/27',4.94],['11/30',4.93],['12/01',5.06],['12/02',5.07],['12/03',5.08],['12/04',5.01],['12/07',5.01],['12/08',5.01],['12/09',4.92],['12/10',4.93],['12/11',4.88],['12/14',4.86],['12/15',4.84],['12/16',4.90],['12/17',4.97]];
+const ylc=$('ylc');const roY=new ResizeObserver(()=>line(ylc,ten,5.4,4.7,[4.8,5.0,5.2,5.4],g=>g.toFixed(1),[5,'5% 心理關卡'],5));roY.observe(ylc);
+
+const twd=[['09/11',31.629],['09/14',31.747],['09/15',31.814],['09/16',31.832],['09/17',31.859],['09/18',31.764],['09/21',31.705],['09/22',31.658],['09/23',31.78],['09/24',31.809],['09/25',31.709],['09/28',31.773],['09/29',31.816],['09/30',31.867],['10/01',31.892],['10/02',31.804],['10/05',31.713],['10/06',31.778],['10/07',31.853],['10/08',31.939],['10/09',31.917],['10/12',31.933],['10/13',32.167],['10/14',32.171],['10/15',32.342],['10/16',32.429],['10/19',32.467],['10/20',32.616],['10/21',32.391],['10/22',32.599],['10/23',32.571],['10/26',32.573],['10/27',32.407],['10/28',32.373],['10/29',32.592],['10/30',32.605],['11/02',32.603],['11/03',32.804],['11/04',32.849],['11/05',33.067],['11/06',32.766],['11/09',32.763],['11/10',32.934],['11/11',32.875],['11/12',32.981],['11/13',32.876],['11/16',32.936],['11/17',32.901],['11/18',32.932],['11/19',33.017],['11/20',32.956],['11/23',32.804],['11/24',32.955],['11/25',33.161],['11/26',32.94],['11/27',32.984],['11/30',32.844],['12/01',32.931],['12/02',32.962],['12/03',32.915],['12/04',33.04],['12/07',32.973],['12/08',32.959],['12/09',32.999],['12/10',33.043],['12/11',33.044]];
+const fxc=$('fxc');const roF=new ResizeObserver(()=>line(fxc,twd,33.3,31.5,[31.5,32,32.5,33],g=>g.toFixed(1),[33.1,'33.1 台北央行防線'],0));roF.observe(fxc);
+}
+</script>
+<!--day-switch--><script>{const s=document.getElementById('day');if(s){const m=(s.options[0]&&s.options[0].text||'').match(/\d{4}-\d{2}-\d{2}/),cur=m&&m[0];
+fetch('days.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(a=>{if(!Array.isArray(a)||!a.length)return;
+if(cur&&!a.some(x=>x.d===cur))a.push({d:cur,w:''});a.sort((x,y)=>x.d<y.d?1:-1);s.textContent='';
+for(const x of a){const o=document.createElement('option');o.value=x.d;o.textContent=x.d+(x.w?'（'+x.w+'）':'');if(x.d===cur)o.selected=true;s.appendChild(o)}
+s.addEventListener('change',()=>{const d=s.value;if(d&&d!==cur)location.href=d===a[0].d?'index.html':d+'.html'})}).catch(()=>{})}}</script>
+</body>
+</html>
