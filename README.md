@@ -3,7 +3,7 @@
 靜態網站（GitHub Pages）。台股、美股、ETF、加密貨幣、匯市、債市六區，共用淺色版面與上方選單。
 
 - `index.html`：首頁，六張卡片顯示各區資料日與重點數字
-- `tw/`：台股盤後分析
+- `tw/`：台股盤後分析（`index.html` 是最新一天；`YYYY-MM-DD.html` 是各交易日，`dates.json` 是日期清單，頁首「交易日」選單可切換）
 - `us/`：美股盤後分析
 - `etf/`：台股 ETF（讀取同站 `/tw-etf-site/data/` 的資料檔）
 - `crypto/`：加密貨幣（讀取同站 `/crypto-tracker/data.json`）
@@ -21,6 +21,12 @@
 ```
 python3 -I tools/prepare.py tw 台股來源.html tw/index.html
 python3 -I tools/prepare.py us 美股來源.html us/index.html
+```
+
+台股另外再跑一次（另存當天日期頁並更新所有台股頁的日期選單；同一天再跑會覆蓋）：
+
+```
+python3 -I tools/dates.py
 ```
 
 匯市、債市：照 `tools/MACRO.md` 更新 `data/macro.json`。
