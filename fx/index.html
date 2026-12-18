@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>匯市｜台股・美股盤後分析</title>
+<meta name="description" content="匯市盤後：美元兌新台幣、美元兌日圓、美元指數、三大央行政策利率與利差。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>:root{--acc:var(--fx)}</style>
+<script src="../assets/site.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../"><b>匯市</b>盤後</a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <a href="../us/">美股</a> · <a href="../etf/">ETF</a> · <a href="../crypto/">加密貨幣</a> · <b>匯市</b> · <a href="../bond/">債市</a></nav>
+ </div>
+ <nav class="scroll" aria-label="區塊"><a href="#summary">📌 總覽</a><a href="#twd">💵 美元兌台幣</a><a href="#jpy">💴 美元兌日圓</a><a href="#quotes">📋 報價表</a><a href="#policy">🏛️ 政策利率</a><a href="#notes">🤖 解析</a></nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap">
+  <p class="kicker" id="kick">讀取匯市資料中…</p>
+  <div id="stale"></div>
+  <h1>美元兌新台幣</h1>
+  <div class="bigclose"><span class="num" id="twdV">—</span><span class="num chg" id="twdC"></span></div>
+  <p class="mute" style="font-size:14px" id="twdN"></p>
+  <div class="kfig" id="kfig"></div>
+ </div>
+</section>
+<section class="band" id="twd">
+ <div class="wrap">
+  <h2>💵 美元兌新台幣：近 3 個月</h2>
+  <p class="mute">數字變大代表新台幣貶值。</p>
+  <svg class="chart" id="twdChart" role="img" aria-label="美元兌新台幣近 3 個月走勢"></svg>
+  <p class="src" id="twdSrc"></p>
+ </div>
+</section>
+<section class="band" id="jpy">
+ <div class="wrap">
+  <h2>💴 美元兌日圓：近 3 個月</h2>
+  <p class="mute">數字變大代表日圓貶值。</p>
+  <svg class="chart" id="jpyChart" role="img" aria-label="美元兌日圓近 3 個月走勢"></svg>
+  <p class="src" id="jpySrc"></p>
+ </div>
+</section>
+<section class="band" id="quotes">
+ <div class="wrap">
+  <h2>📋 匯市報價表</h2>
+  <div class="scrollx"><table id="qT"></table></div>
+ </div>
+</section>
+<section class="band" id="policy">
+ <div class="wrap">
+  <h2>🏛️ 政策利率與利差</h2>
+  <p class="mute">利差會影響資金流向與匯率；美國利率比台灣、日本高越多，美元通常越強。</p>
+  <div class="scrollx"><table id="pT"></table></div>
+  <div class="kfig" id="spK"></div>
+ </div>
+</section>
+<section class="band" id="notes">
+ <div class="wrap"><div class="concl" id="nB" style="margin:0"></div><p class="mute" style="margin-top:12px">債券殖利率與曲線請看<a href="../bond/">債市頁</a>。</p></div>
+</section>
+
+<script>
+
+function policyTable(D){const p=D.policy||{};const rows=[];
+ if(p.fed)rows.push(['美國聯準會（Fed）',`${fmt(p.fed.lo)}–${fmt(p.fed.hi)}%`,p.fed]);
+ if(p.boj)rows.push(['日本央行',fmt(p.boj.v,2)+'%',p.boj]);
+ if(p.cbc)rows.push(['台灣央行（重貼現率）',fmt(p.cbc.v,3)+'%',p.cbc]);
+ return `<thead><tr><th>央行</th><th>政策利率</th><th class="l">生效／資料日</th><th class="l">說明與來源</th></tr></thead><tbody>${rows.map(([a,b,x])=>`<tr><td>${a}</td><td class="num" style="font-size:20px">${b}</td><td class="l">${esc(x.date||'')}</td><td class="l">${esc(x.note||'')}<br><small>${esc(x.src||'')}</small></td></tr>`).join('')}</tbody>`}
+function notesBox(D){const n=D.notes;if(!n)return '';return `<h3 style="margin-top:0">${esc(n.title)}</h3><ul>${n.items.map(([a,b])=>`<li><b>${esc(a)}：</b>${esc(b)}</li>`).join('')}</ul><p class="src">${esc(n.foot||'')}整理時間 ${esc(D.asof)}。</p>`}
+function quoteRows(D,keys){const N={us10:'美債 10 年期殖利率',us2:'美債 2 年期殖利率',jp10:'日本 10 年期殖利率',tw10:'台灣 10 年期殖利率',dxy:'美元指數 DXY',usdtwd:'美元兌新台幣',usdjpy:'美元兌日圓'};
+ const pct=k=>/10|2$/.test(k)&&k!=='dxy';
+ return `<thead><tr><th>項目</th><th>最新</th><th>變動</th><th class="l">資料日</th><th class="l">來源</th></tr></thead><tbody>${keys.filter(k=>D.quotes[k]).map(k=>{const q=D.quotes[k];const u=pct(k)?'%':'';return `<tr><td>${N[k]}</td><td class="num" style="font-size:20px">${fmt(q.v,k==='usdtwd'?3:2)}${u}</td><td class="${cls(q.chg)}">${q.chg==null?'—':sgn(q.chg,k==='usdtwd'?3:2,'')}</td><td class="l">${esc(q.date)}</td><td class="l"><a href="${esc(q.url||'#')}">${esc(q.src)}</a>${q.note?`<br><small>${esc(q.note)}</small>`:''}</td></tr>`}).join('')}</tbody>`}
+function staleCheck(D){const a=ageDays(D.asof);if(a>=2)$('stale').innerHTML=`<div class="notice"><b>資料停在 ${esc(D.asof.slice(0,10))}：</b>匯市與債市資料已經 ${a} 天沒有更新，以下是當時的數字。</div>`}
+
+getJSON('../data/macro.json').then(D=>{
+ const q=D.quotes;$('kick').textContent=`整理時間 ${D.asof} · 每天早上更新`;staleCheck(D);
+ const t=q.usdtwd;$('twdV').textContent=fmt(t.v,3);
+ if(t.chg!=null){$('twdC').textContent=(t.chg>0?'▲ ':'▼ ')+fmt(Math.abs(t.chg),3)+(t.chg>0?'（台幣貶）':'（台幣升）');$('twdC').className='num chg '+(t.chg>0?'dn':'up')}
+ $('twdN').textContent=`${t.date}，來源 ${t.src}${t.note?'，'+t.note:''}。`;
+ const sp=Object.fromEntries((D.spreads||[]).map(s=>[s.k,s]));
+ $('kfig').innerHTML=[[fmt(q.usdjpy?.v),'美元兌日圓（'+esc(q.usdjpy?.date||'')+'）'],[fmt(q.dxy?.v),'美元指數 DXY（'+esc(q.dxy?.date||'')+'）'],[sp['美台政策利率']?fmt(sp['美台政策利率'].v,3)+' 個百分點':'—','美台政策利率差'],[sp['美日政策利率']?fmt(sp['美日政策利率'].v,3)+' 個百分點':'—','美日政策利率差']].map(([v,s])=>`<div><span class="num">${v}</span><small>${s}</small></div>`).join('');
+ const ch=(id,k,col)=>{const s=D.fx?.[k];if(!s){$(id).outerHTML='<p class="mute">走勢資料暫缺。</p>';return}const n=Math.min(66,s.v.length),v=s.v.slice(-n),d=s.dates.slice(-n);
+  lineChart($(id),d.map(x=>x.slice(5).replace('-','/')),[{v,c:col,w:2.5}],{dp:k==='twd'?2:1});
+  const c=(v[v.length-1]/v[0]-1)*100;$(id.replace('Chart','Src')).textContent=`${d[0]} 至 ${d[d.length-1]}，${sgn(c)}。來源：${D.fx.src}。走勢圖為國際報價收盤，和上方台北外匯收盤可能略有差距。`};
+ ch('twdChart','twd','var(--fx)');ch('jpyChart','jpy','var(--fx)');
+ $('qT').innerHTML=quoteRows(D,['usdtwd','usdjpy','dxy']);
+ $('pT').innerHTML=policyTable(D);
+ $('spK').innerHTML=(D.spreads||[]).filter(s=>/政策/.test(s.k)).map(s=>`<div><span class="num">${fmt(s.v,3)}</span><small>${esc(s.k)}利差（個百分點）· ${esc(s.src)}</small></div>`).join('');
+ $('nB').innerHTML=notesBox(D);
+}).catch(e=>{console.error(e);fail('kfig','匯市資料')});
+
+</script>
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p>每個數字都標有來源與資料日；來源網站沒更新時，本頁也會停在當時的資料。</p>
+</footer>
+</body>
+</html>

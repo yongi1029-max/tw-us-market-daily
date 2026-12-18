@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETF｜台股・美股盤後分析</title>
+<meta name="description" content="台股 ETF 盤後：三大法人買賣超、各類別表現、規模前 15 大、報酬排行與即將除息。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>:root{--acc:var(--etf)}</style>
+<script src="../assets/site.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../">台股 <b>ETF</b> 盤後</a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <a href="../us/">美股</a> · <b>ETF</b> · <a href="../crypto/">加密貨幣</a> · <a href="../fx/">匯市</a> · <a href="../bond/">債市</a></nav>
+ </div>
+ <nav class="scroll" aria-label="區塊"><a href="#summary">📌 總覽</a><a href="#flow">💰 法人買賣超</a><a href="#cat">🗂️ 類別表現</a><a href="#top">🏦 規模前 15</a><a href="#rank">🏁 報酬排行</a><a href="#div">📅 即將除息</a><a href="#src">📚 來源</a></nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap">
+  <p class="kicker" id="kick">讀取 ETF 資料中…</p>
+  <h1 id="h1">台股 ETF 盤後</h1>
+  <div class="bigclose"><span class="num" id="px50">—</span><span class="num chg" id="chg50"></span></div>
+  <p class="mute" style="font-size:14px">元大台灣50（0050）收盤價與當日漲跌。</p>
+  <div class="kfig" id="kfig"></div>
+  <div class="concl" id="concl" hidden></div>
+  <p class="src">資料來源：臺灣證券交易所、證券櫃檯買賣中心、投信投顧公會、集保結算所（整理自本站作者的 ETF 專區資料庫）。</p>
+ </div>
+</section>
+
+<section class="band" id="flow">
+ <div class="wrap">
+  <h2>💰 三大法人 ETF 買賣超</h2>
+  <p class="mute" id="flowNote"></p>
+  <div class="grid2">
+   <div><h3>依類別淨買賣（估算金額）</h3><div class="bars center" id="flowBars"></div></div>
+   <div><h3>買超前 10</h3><div class="scrollx"><table id="buyT"></table></div></div>
+  </div>
+  <h3>賣超前 10</h3><div class="scrollx"><table id="sellT"></table></div>
+  <p class="src">來源：證交所三大法人買賣超日報（ETF）、櫃買中心三大法人買賣明細（ETF）。金額為「張數 × 1,000 × 當日收盤價」估算，不是官方公布金額。</p>
+ </div>
+</section>
+
+<section class="band" id="cat">
+ <div class="wrap">
+  <h2>🗂️ 各類別表現</h2>
+  <p class="mute">報酬取各類別所有 ETF 的中位數，含息報酬以市價計算。</p>
+  <div class="scrollx"><table id="catT"></table></div>
+ </div>
+</section>
+
+<section class="band" id="top">
+ <div class="wrap">
+  <h2>🏦 規模前 15 大 ETF</h2>
+  <div class="scrollx"><table id="topT"></table></div>
+  <p class="src">規模、受益人數：證交所 ETF e添富；上櫃 ETF 規模以發行單位數 × 收盤價估算（標「估」）。折溢價：證交所基本市況報導網站「ETF 預估淨值」。</p>
+ </div>
+</section>
+
+<section class="band" id="rank">
+ <div class="wrap">
+  <h2>🏁 近 1 個月含息報酬排行</h2>
+  <p class="mute">不含槓桿型與反向型。</p>
+  <div class="grid2">
+   <div><h3>前 10 名</h3><div class="scrollx"><table id="bestT"></table></div></div>
+   <div><h3>後 10 名</h3><div class="scrollx"><table id="worstT"></table></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="div">
+ <div class="wrap">
+  <h2>📅 即將除息</h2>
+  <div class="scrollx"><table id="divT"></table></div>
+  <p class="src">來源：證交所、櫃買中心除權除息預告表。「待公告」表示投信尚未公告實際配息金額。</p>
+ </div>
+</section>
+
+<section class="band" id="src">
+ <div class="wrap">
+  <h2>📚 資料來源與限制</h2>
+  <details><summary>每一項資料的來源與資料日</summary><div class="scrollx"><table id="srcT"></table></div></details>
+  <details><summary>目前還沒有的資料</summary><ul id="missL"></ul></details>
+  <a class="more" href="/tw-etf-site/">看全部 376 檔的篩選、前十大持股與走勢圖 →</a>
+ </div>
+</section>
+
+<script>
+const BASE='/tw-etf-site/data/';
+Promise.all(['etfs','flows','prices'].map(f=>getJSON(BASE+f+'.json'))).then(([E,F,P])=>{
+ const L=E.etfs,by={};L.forEach(e=>by[e.c]=e);
+ const n=P.dates.length,dd=P.dates[n-1];
+ const day=c=>{const a=P.px[c];if(!a||a[n-1]==null||a[n-2]==null)return null;return (a[n-1]/a[n-2]-1)*100};
+ const med=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+ const age=ageDays(E.asof);
+ $('kick').innerHTML=`資料日 ${esc(E.asof)} 收盤 · ${esc(E.note)}`+(age>=3?` · <b class="warn">來源已 ${age} 天沒更新</b>`:'');
+ if(dd!==E.asof)$('kick').innerHTML+=` · <span class="warn">價格檔日期 ${esc(dd)}</span>`;
+ const e50=by['0050'],c50=day('0050');
+ $('px50').textContent=fmt(e50.px);$('chg50').textContent=c50==null?'':(c50>0?'▲ ':c50<0?'▼ ':'')+sgn(c50);$('chg50').className='num chg '+cls(c50);
+ // 法人
+ const fi=F.dates.length-1,fd=F.dates[fi];const rows=[];
+ for(const [c,a] of Object.entries(F.c)){const r=a[fi];const e=by[c];if(!r||r[3]==null||!e||e.px==null)continue;rows.push({e,z:r[3],amt:r[3]*1000*e.px/1e8,f:r})}
+ const catS={};rows.forEach(r=>{catS[r.e.cat]=(catS[r.e.cat]||0)+r.amt});
+ const stk=['市值型','高股息','主題產業','海外股票'].reduce((s,k)=>s+(catS[k]||0),0),bnd=catS['債券型']||0;
+ const aum=L.reduce((s,e)=>s+(e.aum||0),0);
+ $('kfig').innerHTML=[[fmt(aum/1e4,2)+' 兆','376 檔 ETF 規模合計（元）',''],[sgn(stk,0,' 億'),`股票類 ETF 法人淨買賣（估，${fd.slice(5)}）`,cls(stk)],[sgn(bnd,0,' 億'),`債券型 ETF 法人淨買賣（估，${fd.slice(5)}）`,cls(bnd)],[sgn(e50.prem,2),'0050 折溢價（'+esc(e50.navd||'')+'）',cls(e50.prem)]].map(([v,s,c])=>`<div><span class="num ${c}">${v}</span><small>${s}</small></div>`).join('');
+ $('h1').textContent=`三大法人：股票類 ETF ${stk>=0?'買超':'賣超'} ${fmt(Math.abs(stk),0)} 億、債券型 ${bnd>=0?'買超':'賣超'} ${fmt(Math.abs(bnd),0)} 億（估）`;
+ const up=L.filter(e=>day(e.c)>0).length,dn=L.filter(e=>day(e.c)<0).length;
+ $('concl').hidden=false;$('concl').innerHTML=`<b>📌 今天的數字</b><ul><li>${L.length} 檔中上漲 ${up} 檔、下跌 ${dn} 檔（以收盤價對前一交易日）。</li><li>0050 收 ${fmt(e50.px)} 元，近 1 個月含息 ${sgn(e50.r?.m1)}、今年以來 ${sgn(e50.r?.ytd)}。</li><li>法人資料日 ${esc(fd)}，股票類合計 ${sgn(stk,0,' 億')}、債券型 ${sgn(bnd,0,' 億')}（估算）。</li></ul>`;
+ $('flowNote').textContent=`資料日 ${fd}，單位：張（金額為估算億元）。`;
+ const cats=Object.entries(catS).sort((a,b)=>b[1]-a[1]),mx=Math.max(...cats.map(c=>Math.abs(c[1])),1);
+ $('flowBars').innerHTML=cats.map(([k,v])=>{const w=Math.abs(v)/mx*50;return `<div class="bar"><span>${esc(k)}</span><span class="t"><i style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${v>=0?'up':'dn'})"></i></span><span class="v ${cls(v)}">${sgn(v,1,' 億')}</span></div>`}).join('');
+ const ftab=(a)=>`<thead><tr><th>代號 名稱</th><th>類別</th><th>張數</th><th>估算（億）</th></tr></thead><tbody>${a.map(r=>`<tr><td>${esc(r.e.c)} ${esc(r.e.n)}</td><td>${esc(r.e.cat)}</td><td class="${cls(r.z)}">${sgn(r.z,0,'')}</td><td class="${cls(r.amt)}"><b>${sgn(r.amt,2,'')}</b></td></tr>`).join('')}</tbody>`;
+ rows.sort((a,b)=>b.amt-a.amt);$('buyT').innerHTML=ftab(rows.slice(0,10));$('sellT').innerHTML=ftab(rows.slice(-10).reverse());
+ // 類別
+ const groups={};L.forEach(e=>(groups[e.cat]=groups[e.cat]||[]).push(e));
+ $('catT').innerHTML=`<thead><tr><th>類別</th><th>檔數</th><th>規模合計（億）</th><th>今日</th><th>近 1 月</th><th>近 3 月</th><th>今年以來</th></tr></thead><tbody>`+Object.entries(groups).sort((a,b)=>b[1].reduce((s,e)=>s+(e.aum||0),0)-a[1].reduce((s,e)=>s+(e.aum||0),0)).map(([k,a])=>{const d=med(a.map(e=>day(e.c))),m1=med(a.map(e=>e.r?.m1)),m3=med(a.map(e=>e.r?.m3)),y=med(a.map(e=>e.r?.ytd));return `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${fmt(a.reduce((s,e)=>s+(e.aum||0),0),0)}</td><td class="${cls(d)}">${sgn(d)}</td><td class="${cls(m1)}">${sgn(m1)}</td><td class="${cls(m3)}">${sgn(m3)}</td><td class="${cls(y)}">${sgn(y)}</td></tr>`}).join('')+'</tbody>';
+ // 規模前 15
+ const top=[...L].sort((a,b)=>(b.aum||0)-(a.aum||0)).slice(0,15);
+ $('topT').innerHTML=`<thead><tr><th>代號 名稱</th><th>收盤</th><th>今日</th><th>近 1 月</th><th>今年以來</th><th>殖利率</th><th>折溢價</th><th>規模（億）</th></tr></thead><tbody>${top.map(e=>{const d=day(e.c);return `<tr><td>${esc(e.c)} ${esc(e.n)}<br><small>${esc(e.cat)}</small></td><td>${fmt(e.px)}</td><td class="${cls(d)}">${sgn(d)}</td><td class="${cls(e.r?.m1)}">${sgn(e.r?.m1)}</td><td class="${cls(e.r?.ytd)}">${sgn(e.r?.ytd)}</td><td>${e.yld==null?'—':fmt(e.yld)+'%'}</td><td class="${cls(e.prem)}">${sgn(e.prem)}</td><td>${fmt(e.aum,0)}${e.aumEst?' <small>估</small>':''}</td></tr>`}).join('')}</tbody>`;
+ // 排行
+ const ok=L.filter(e=>e.r?.m1!=null&&!['槓桿型','反向型'].includes(e.cat)).sort((a,b)=>b.r.m1-a.r.m1);
+ const rt=a=>`<thead><tr><th>代號 名稱</th><th>類別</th><th>近 1 月</th></tr></thead><tbody>${a.map(e=>`<tr><td>${esc(e.c)} ${esc(e.n)}</td><td>${esc(e.cat)}</td><td class="${cls(e.r.m1)}"><b>${sgn(e.r.m1)}</b></td></tr>`).join('')}</tbody>`;
+ $('bestT').innerHTML=rt(ok.slice(0,10));$('worstT').innerHTML=rt(ok.slice(-10).reverse());
+ // 除息
+ const up2=[];L.forEach(e=>(e.div||[]).forEach(d=>{if(d[0]>=E.asof)up2.push([d[0],e,d[2]])}));up2.sort((a,b)=>a[0]<b[0]?-1:1);
+ $('divT').innerHTML=up2.length?`<thead><tr><th>除息日</th><th>代號 名稱</th><th>每單位配息（元）</th><th>配息頻率</th></tr></thead><tbody>${up2.slice(0,20).map(([d,e,v])=>`<tr><td>${esc(d)}</td><td>${esc(e.c)} ${esc(e.n)}</td><td>${v==null?'待公告':fmt(v,3)}</td><td>${esc(e.freq||'—')}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td>資料日之後暫無除息預告。</td></tr></tbody>';
+ $('srcT').innerHTML=`<thead><tr><th>項目</th><th>來源</th><th>資料日</th></tr></thead><tbody>${E.sources.map(s=>`<tr><td>${esc(s.field)}</td><td class="l">${esc(s.src)}</td><td class="l">${esc(s.date)}</td></tr>`).join('')}</tbody>`;
+ $('missL').innerHTML=E.missing.map(m=>`<li>${esc(m)}</li>`).join('');
+}).catch(e=>{console.error(e);fail('kfig','ETF 資料');$('kick').textContent='ETF 資料暫時讀不到'});
+</script>
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p>每個數字都標有來源與資料日；來源網站沒更新時，本頁也會停在當時的資料。</p>
+</footer>
+</body>
+</html>

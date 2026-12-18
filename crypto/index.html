@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加密貨幣｜台股・美股盤後分析</title>
+<meta name="description" content="加密貨幣盤後：比特幣與市值前 15 大、主要幣報酬、比特幣現貨 ETF 資金流、未平倉與資金費率、市場解析與新聞。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>:root{--acc:var(--cr)}</style>
+<script src="../assets/site.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../">加密貨幣<b>盤後</b></a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <a href="../us/">美股</a> · <a href="../etf/">ETF</a> · <b>加密貨幣</b> · <a href="../fx/">匯市</a> · <a href="../bond/">債市</a></nav>
+ </div>
+ <nav class="scroll" aria-label="區塊"><a href="#summary">📌 總覽</a><a href="#mkt">🏆 市值前 15</a><a href="#major">📈 主要幣報酬</a><a href="#etf">🏦 現貨 ETF</a><a href="#deriv">🎯 衍生品</a><a href="#view">🤖 市場解析</a><a href="#news">📰 新聞</a></nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap">
+  <p class="kicker" id="kick">讀取加密貨幣資料中…</p>
+  <div id="stale"></div>
+  <h1 id="h1">加密貨幣盤後</h1>
+  <div class="bigclose"><span class="num" id="btc">—</span></div>
+  <p class="mute" style="font-size:14px" id="btcNote">比特幣 BTC 報價（美元）。</p>
+  <div class="kfig" id="kfig"></div>
+  <div class="concl" id="lead" hidden></div>
+ </div>
+</section>
+
+<section class="band" id="mkt">
+ <div class="wrap">
+  <h2>🏆 市值前 15 大</h2>
+  <div class="scrollx"><table id="mktT"></table></div>
+  <p class="src" id="mktSrc"></p>
+ </div>
+</section>
+
+<section class="band" id="major">
+ <div class="wrap">
+  <h2>📈 主要幣報酬</h2>
+  <p class="mute" id="majNote"></p>
+  <div class="grid2">
+   <div class="scrollx"><table id="majT"></table></div>
+   <div><h3 style="margin-top:0">比特幣近 180 天收盤（美元）</h3><svg class="chart" id="btcC" role="img" aria-label="比特幣近 180 天收盤價走勢"></svg></div>
+  </div>
+  <p class="src" id="majSrc"></p>
+ </div>
+</section>
+
+<section class="band" id="etf">
+ <div class="wrap">
+  <h2>🏦 比特幣現貨 ETF 資金流</h2>
+  <p class="mute">單位：百萬美元。正值為淨流入、負值為淨流出；「全部」含其他 ETF。</p>
+  <div class="scrollx"><table id="etfT"></table></div>
+  <p class="src" id="etfSrc"></p>
+ </div>
+</section>
+
+<section class="band" id="deriv">
+ <div class="wrap">
+  <h2>🎯 未平倉與資金費率</h2>
+  <div class="scrollx"><table id="perpT"></table></div>
+  <p class="src" id="perpSrc"></p>
+ </div>
+</section>
+
+<section class="band" id="view">
+ <div class="wrap">
+  <h2>🤖 市場解析</h2>
+  <div class="grid2" id="viewG"></div>
+ </div>
+</section>
+
+<section class="band" id="news">
+ <div class="wrap">
+  <h2>📰 新聞</h2>
+  <p class="mute" id="newsNote"></p>
+  <div class="newsl" id="newsL"></div>
+  <a class="more" href="/crypto-tracker/">看完整加密貨幣分析（K 線、資金費率、爆倉、減半週期）→</a>
+ </div>
+</section>
+
+<script>
+const big=v=>v>=1e12?'$'+fmt(v/1e12,2)+' 兆':v>=1e9?'$'+fmt(v/1e9,1)+'B':v>=1e6?'$'+fmt(v/1e6,1)+'M':'$'+fmt(v,0);
+const usd=v=>v>=100?'$'+fmt(v,0):v>=1?'$'+fmt(v,2):'$'+fmt(v,4);
+const fngL=n=>n<=24?'極度恐懼':n<=44?'恐懼':n<=55?'中性':n<=75?'貪婪':'極度貪婪';
+getJSON('/crypto-tracker/data.json').then(D=>{
+ const G=D.global,F=D.fng,age=ageDays(G.t);
+ $('kick').textContent=`報價時間 ${G.t} · 每天早上更新`;
+ if(age>=2)$('stale').innerHTML=`<div class="notice"><b>資料停在 ${esc(G.t.slice(0,10))}：</b>加密貨幣的來源資料已經 ${age} 天沒有更新，以下數字都是當時的資料，不是今天的行情。</div>`;
+ $('h1').textContent=D.notes?.headline||'加密貨幣盤後';
+ const btc=D.market.find(r=>r.s==='BTC');$('btc').textContent='$'+fmt(btc.p,0);
+ $('btcNote').textContent=`比特幣 BTC 報價（美元），來源 ${G.src}，${G.t}。`;
+ $('kfig').innerHTML=[[big(G.mcap),'加密貨幣總市值'],[big(G.vol),'24 小時成交量'],[fmt(G.btcDom,1)+'%','比特幣市占（以太幣 '+fmt(G.ethDom,1)+'%）'],[`${F.now} · ${fngL(F.now)}`,`恐懼貪婪指數（昨 ${F.yday}、上週 ${F.week}、上月 ${F.month}）`]].map(([v,s])=>`<div><span class="num">${esc(v)}</span><small>${esc(s)}</small></div>`).join('');
+ if(D.notes?.market){$('lead').hidden=false;$('lead').innerHTML=`<b>📌 ${esc(D.notes.market.lead)}</b>`}
+ $('mktT').innerHTML=`<thead><tr><th>#</th><th class="l">名稱</th><th>價格</th><th>市值</th><th>24 小時成交量</th><th>類別</th></tr></thead><tbody>${D.market.slice(0,15).map(r=>`<tr><td>${r.r}</td><td class="l"><b>${esc(r.s)}</b> <small>${esc(r.n)}</small></td><td>${usd(r.p)}</td><td>${big(r.m)}</td><td>${big(r.v)}</td><td>${esc(r.cat||'')}</td></tr>`).join('')}</tbody>`;
+ $('mktSrc').textContent=`來源：${G.src}，${G.t}。`;
+ // 主要幣報酬（日線收盤）
+ const ks=Object.keys(D.coins),c0=D.coins.BTC,last=c0.ohlc[c0.ohlc.length-1][0];
+ const ret=(a,k)=>a.length>k&&a[a.length-1-k]?(a[a.length-1]/a[a.length-1-k]-1)*100:null;
+ $('majNote').textContent=`以日線收盤計算，最後一根日線 ${last}（UTC）。`;
+ $('majT').innerHTML=`<thead><tr><th class="l">幣別</th><th>收盤</th><th>1 日</th><th>7 日</th><th>30 日</th><th>90 日</th></tr></thead><tbody>${ks.map(k=>{const a=D.coins[k].close;return `<tr><td class="l"><b>${esc(k)}</b> <small>${esc(D.coins[k].name)}</small></td><td>${usd(a[a.length-1])}</td>${[1,7,30,90].map(n=>{const v=ret(a,n);return `<td class="${cls(v)}">${sgn(v,1)}</td>`}).join('')}</tr>`}).join('')}</tbody>`;
+ $('majSrc').textContent=`來源：Alpha Vantage 日線。${D.histT||''}`;
+ const bc=c0.close.slice(-180),st=new Date(last+'T00:00:00Z');
+ const lab=bc.map((_,i)=>{const d=new Date(st.getTime()-(bc.length-1-i)*864e5);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()});
+ lineChart($('btcC'),lab,[{v:bc,c:'var(--cr)',w:2.5}],{dp:0,L:56});
+ // ETF
+ const E=D.deriv.etf,f=v=>`<span class="${cls(v)}">${v>0?'+':''}${fmt(v,1)}</span>`;
+ $('etfT').innerHTML=`<thead><tr><th>日期</th><th>IBIT</th><th>FBTC</th><th>GBTC</th><th>全部</th></tr></thead><tbody>${E.rows.slice().reverse().map(r=>`<tr><td>${esc(r[0])}</td><td>${f(r[1])}</td><td>${f(r[2])}</td><td>${f(r[3])}</td><td><b>${f(r[4])}</b></td></tr>`).join('')}<tr><td>上市以來累計</td>${E.cum.map(v=>`<td>${f(v)}</td>`).join('')}</tr></tbody>`;
+ $('etfSrc').innerHTML=`來源：<a href="${esc(E.url)}">${esc(E.src)}</a>，${esc(E.t)}。近 10 個交易日合計 ${f(E.rows.reduce((s,r)=>s+r[4],0))} 百萬美元。`;
+ const P=D.deriv.perp;
+ $('perpT').innerHTML=`<thead><tr><th class="l">幣別</th><th>價格</th><th>未平倉量</th><th>資金費率（8 小時）</th></tr></thead><tbody>${P.rows.slice(0,8).map(r=>`<tr><td class="l"><b>${esc(r[0])}</b> <small>${esc(r[1])}</small></td><td>${usd(r[2])}</td><td>${big(r[3])}</td><td class="${cls(r[6])}">${r[6]>0?'+':''}${Number(r[6]).toFixed(4)}%</td></tr>`).join('')}</tbody>`;
+ $('perpSrc').innerHTML=`來源：<a href="${esc(P.url)}">${esc(P.src)}</a>，${esc(P.t)}。資金費率為正代表多單付費給空單。`;
+ $('viewG').innerHTML=['market','deriv'].filter(k=>D.notes?.[k]).map(k=>{const n=D.notes[k];return `<div class="concl" style="margin:0"><h3 style="margin-top:0">${esc(n.title)}</h3><p>${esc(n.lead||'')}</p><ul>${(n.items||[]).map(([a,b])=>`<li><b>${esc(a)}：</b>${esc(b)}</li>`).join('')}</ul><p class="src">${esc(n.foot||'')}</p></div>`}).join('');
+ $('newsNote').textContent=`整理時間 ${D.news.t}。`;
+ $('newsL').innerHTML=D.news.items.slice(0,8).map(([d,s,t,h,sum,u])=>`<div class="nw"><div class="tg">${esc(t)} · ${esc(d)}</div><h4>${esc(h)}</h4><p style="font-size:15px">${esc(sum)}</p><div class="src">來源：<a href="${esc(u)}">${esc(s)}</a></div></div>`).join('');
+}).catch(e=>{console.error(e);fail('kfig','加密貨幣資料');$('kick').textContent='加密貨幣資料暫時讀不到'});
+</script>
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p>每個數字都標有來源與資料日；來源網站沒更新時，本頁也會停在當時的資料。</p>
+</footer>
+</body>
+</html>

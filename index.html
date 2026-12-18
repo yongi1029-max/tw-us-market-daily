@@ -3,49 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>台股・美股盤後分析</title>
+<title>台股・美股盤後分析｜ETF・加密貨幣・匯市・債市</title>
+<meta name="description" content="每個交易日收盤後更新：台股、美股、ETF、加密貨幣、匯市、債市。每個數字都標註來源與資料日。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#100e0d);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5b5753,#b0a9a2);--line:light-dark(#e4e0dc,#2c2724);--panel:light-dark(#f6f4f2,#1a1715);--tw:light-dark(#ff4a1c,#ff6a3d);--us:light-dark(#1f4fd8,#6f94ff)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
-.wrap{max-width:1000px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
-h1{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0}
+.wrap.home{max-width:1100px;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+.home h1{font-size:clamp(34px,6vw,60px);line-height:1.05}
 .lead{color:var(--mute);margin:10px 0 28px}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}}
-a.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:10px;padding:20px 22px;background:var(--panel);min-height:44px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;border:1px solid var(--line);border-top:6px solid var(--c);border-radius:10px;padding:20px 22px;background:var(--panel)}
 a.card:hover,a.card:focus-visible{outline:2px solid var(--c)}
-.card h2{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;font-size:34px;margin:0}
+.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h2{font-size:34px;margin:0}
 .card h2 b{color:var(--c)}
+.card .day{font-size:13px;color:var(--mute)}
+.card .day.old{color:var(--warn);font-weight:700}
 .card p{margin:6px 0}
 .card .m{color:var(--mute);font-size:14px}
-.go{display:inline-block;margin-top:10px;font-weight:700;color:var(--c)}
-footer{border-top:1px solid var(--line);margin-top:36px;padding-top:16px;font-size:14px;color:var(--mute)}
+.ms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0 6px}
+.ms div{border-top:2px solid var(--ink);padding-top:4px}
+.ms small{display:block;color:var(--mute);font-size:12px}
+.ms b{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.go{margin-top:auto;padding-top:8px;font-weight:700;color:var(--c)}
+footer.h{border-top:1px solid var(--line);margin-top:36px;padding-top:16px;font-size:14px;color:var(--mute);background:none}
 </style>
+<script src="assets/site.js"></script>
 </head>
 <body>
-<main class="wrap">
+<main class="wrap home">
  <h1>台股・美股盤後分析</h1>
- <p class="lead">每個交易日收盤後更新：大盤、籌碼、類股個股、匯率利率、重大新聞與 AI 解析。每個數字都標註來源。</p>
+ <p class="lead">每個交易日收盤後更新：台股、美股、ETF、加密貨幣、匯市與債市。每個數字都標註來源與資料日。</p>
  <div class="cards">
-  <a class="card" href="tw/" style="--c:var(--tw)">
-   <h2>台股<b>盤後</b></h2>
+  <a class="card" href="tw/" style="--c:var(--tw)" id="c-tw">
+   <div class="hd"><h2>台股<b>盤後</b></h2><span class="day" id="d-tw">資料日 —</span></div>
    <p>加權與櫃買、三大法人、信用交易、期權、類股與觀察個股、匯市、AI 解析、風險矩陣。</p>
-   <p class="m">台北時間交易日傍晚更新，晚間補齊融資融券等資料。</p>
+   <div class="ms" id="m-tw"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">交易日傍晚更新，晚間補齊融資融券。</p>
    <span class="go">看台股 →</span>
   </a>
-  <a class="card" href="us/" style="--c:var(--us)">
-   <h2>美股<b>盤後</b></h2>
+  <a class="card" href="us/" style="--c:var(--us)" id="c-us">
+   <div class="hd"><h2>美股<b>盤後</b></h2><span class="day" id="d-us">資料日 —</span></div>
    <p>四大指數、11 大類股、七巨頭與半導體、重要財報、美債與 Fed、美元與商品、對台股的連動。</p>
-   <p class="m">美東收盤後，於台北時間隔天早上更新。</p>
+   <div class="ms" id="m-us"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">美東收盤後，台北時間隔天早上更新。</p>
    <span class="go">看美股 →</span>
   </a>
+  <a class="card" href="etf/" style="--c:var(--etf)" id="c-etf">
+   <div class="hd"><h2>ETF<b>盤後</b></h2><span class="day" id="d-etf">資料日 —</span></div>
+   <p>376 檔台股 ETF 的三大法人買賣超、各類別表現、規模前 15 大、報酬排行與即將除息。</p>
+   <div class="ms" id="m-etf"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">交易日晚間更新。</p>
+   <span class="go">看ETF →</span>
+  </a>
+  <a class="card" href="crypto/" style="--c:var(--cr)" id="c-cr">
+   <div class="hd"><h2>加密貨幣<b>盤後</b></h2><span class="day" id="d-cr">資料日 —</span></div>
+   <p>比特幣與市值前 15 大、主要幣報酬、現貨 ETF 資金流、未平倉與資金費率、市場解析。</p>
+   <div class="ms" id="m-cr"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">每天早上更新。</p>
+   <span class="go">看加密貨幣 →</span>
+  </a>
+  <a class="card" href="fx/" style="--c:var(--fx)" id="c-fx">
+   <div class="hd"><h2>匯市<b>盤後</b></h2><span class="day" id="d-fx">資料日 —</span></div>
+   <p>美元兌新台幣與日圓走勢、美元指數、Fed／日銀／台灣央行政策利率與利差。</p>
+   <div class="ms" id="m-fx"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">每天早上更新。</p>
+   <span class="go">看匯市 →</span>
+  </a>
+  <a class="card" href="bond/" style="--c:var(--bd)" id="c-bd">
+   <div class="hd"><h2>債市<b>盤後</b></h2><span class="day" id="d-bd">資料日 —</span></div>
+   <p>美債殖利率曲線、10 年期與 2 年期走勢、利差，以及日本、台灣 10 年期公債。</p>
+   <div class="ms" id="m-bd"><div><small>讀取中</small><b>…</b></div></div>
+   <p class="m">每天早上更新。</p>
+   <span class="go">看債市 →</span>
+  </a>
  </div>
- <footer>
+ <footer class="h">
   <p><b>投資免責聲明：</b>本站內容為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
  </footer>
 </main>
+<script>
+function card(k,date,ms){const a=ageDays(date);const d=$('d-'+k);d.textContent='資料日 '+(date||'—').slice(0,10)+(a>=3?'（'+a+' 天前）':'');if(a>=3)d.classList.add('old');
+ $('m-'+k).innerHTML=ms.map(([l,v,c])=>`<div><small>${esc(l)}</small><b class="${c||''}">${esc(v)}</b></div>`).join('')}
+function miss(k){$('m-'+k).innerHTML='<div><small>數字暫時讀不到</small><b>—</b></div>'}
+const getText=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.text()});
+function page(s){const day=(s.match(/<option>(\d{4}-\d{2}-\d{2})/)||[])[1];const m=s.match(/class="bigclose"><span class="num">([\d,.]+)<\/span><span class="num chg[^"]*">([^<]+)</);
+ const p=m&&(m[2].match(/（([+−-][\d.]+%)）/)||[])[1];return {day,close:m&&m[1],p}}
+getText('tw/').then(s=>{const r=page(s);const k=s.match(/class="kfig">\s*<div><span class="num[^"]*">([^<]+)<\/span><small>([^<（]+)/);
+ card('tw',r.day,[['加權指數收盤',r.close+(r.p?'（'+r.p+'）':''),r.p&&/^[−-]/.test(r.p)?'dn':'up'],k?[k[2].trim(),k[1].trim(),/^[−-]/.test(k[1].trim())?'dn':'up']:['','']])}).catch(()=>miss('tw'));
+getText('us/').then(s=>{const r=page(s);const v=s.match(/class="num">([\d.]+)<\/span><small>VIX/);
+ card('us',r.day,[['標普 500 收盤',r.close+(r.p?'（'+r.p+'）':''),r.p&&/^[−-]/.test(r.p)?'dn':'up'],['VIX 恐慌指數',v?v[1]:'—','']])}).catch(()=>miss('us'));
+getJSON('/tw-etf-site/data/etfs.json').then(E=>{const e=E.etfs.find(x=>x.c==='0050'),b=E.etfs.find(x=>x.c==='00679B');
+ card('etf',E.asof,[['0050 收盤（近 1 月）',fmt(e.px)+'（'+sgn(e.r?.m1)+'）',cls(e.r?.m1)],['00679B 美債 20 年（近 1 月）',b?fmt(b.px)+'（'+sgn(b.r?.m1)+'）':'—',cls(b?.r?.m1)]])}).catch(()=>miss('etf'));
+getJSON('/crypto-tracker/data.json').then(D=>{const b=D.market.find(r=>r.s==='BTC'),f=D.fng;
+ card('cr',D.global.t,[['比特幣 BTC（美元）','$'+fmt(b.p,0),''],['恐懼貪婪指數',f.now+'（昨 '+f.yday+'）','']])}).catch(()=>miss('cr'));
+getJSON('data/macro.json').then(D=>{const q=D.quotes,Y=D.yields,sp=(D.spreads||[]).find(s=>s.k==='10Y−2Y');
+ card('fx',D.asof,[['美元兌新台幣',fmt(q.usdtwd?.v,3),''],['美元指數 DXY',fmt(q.dxy?.v),'']]);
+ card('bd',D.asof,[['美債 10 年期',fmt(q.us10?.v)+'%',''],['10Y−2Y 利差',sp?fmt(sp.v)+' 個百分點':'—','']])}).catch(()=>{miss('fx');miss('bd')});
+</script>
 </body>
 </html>

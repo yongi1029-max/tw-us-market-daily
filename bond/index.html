@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>債市｜台股・美股盤後分析</title>
+<meta name="description" content="債市盤後：美債殖利率曲線、10 年期與 2 年期走勢、利差，日本與台灣 10 年期公債，三大央行政策利率。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>:root{--acc:var(--bd)}</style>
+<script src="../assets/site.js"></script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../"><b>債市</b>盤後</a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <a href="../us/">美股</a> · <a href="../etf/">ETF</a> · <a href="../crypto/">加密貨幣</a> · <a href="../fx/">匯市</a> · <b>債市</b></nav>
+ </div>
+ <nav class="scroll" aria-label="區塊"><a href="#summary">📌 總覽</a><a href="#curve">📐 殖利率曲線</a><a href="#hist">📈 10Y 與 2Y</a><a href="#spread">↔️ 利差</a><a href="#quotes">📋 報價表</a><a href="#policy">🏛️ 政策利率</a><a href="#notes">🤖 解析</a></nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap">
+  <p class="kicker" id="kick">讀取債市資料中…</p>
+  <div id="stale"></div>
+  <h1>美國 10 年期公債殖利率</h1>
+  <div class="bigclose"><span class="num" id="t10">—</span><span class="num chg" id="t10c"></span></div>
+  <p class="mute" style="font-size:14px" id="t10n"></p>
+  <div class="kfig" id="kfig"></div>
+ </div>
+</section>
+<section class="band" id="curve">
+ <div class="wrap">
+  <h2>📐 美債殖利率曲線</h2>
+  <p class="legend"><span><i style="background:var(--bd)"></i><span id="lgA"></span></span><span><i style="background:var(--mute)"></i><span id="lgB"></span></span></p>
+  <div class="grid2">
+   <svg class="chart" id="curveC" role="img" aria-label="美債殖利率曲線，最新與一個月前比較"></svg>
+   <div class="scrollx"><table id="curveT"></table></div>
+  </div>
+  <p class="src" id="curveSrc"></p>
+ </div>
+</section>
+<section class="band" id="hist">
+ <div class="wrap">
+  <h2>📈 10 年期與 2 年期走勢</h2>
+  <p class="legend"><span><i style="background:var(--bd)"></i>10 年期</span><span><i style="background:var(--us)"></i>2 年期</span></p>
+  <svg class="chart" id="histC" role="img" aria-label="美債 10 年期與 2 年期殖利率走勢"></svg>
+  <h3>10 年期減 2 年期利差（個百分點）</h3>
+  <svg class="chart" id="sprC" style="height:180px" role="img" aria-label="10 年期減 2 年期利差走勢"></svg>
+  <p class="src" id="histSrc"></p>
+ </div>
+</section>
+<section class="band" id="spread">
+ <div class="wrap">
+  <h2>↔️ 利差</h2>
+  <div class="scrollx"><table id="spT"></table></div>
+ </div>
+</section>
+<section class="band" id="quotes">
+ <div class="wrap">
+  <h2>📋 公債殖利率報價</h2>
+  <p class="mute">上方曲線用官方收盤（通常落後一個交易日），這裡是較即時的市場報價。</p>
+  <div class="scrollx"><table id="qT"></table></div>
+ </div>
+</section>
+<section class="band" id="policy">
+ <div class="wrap">
+  <h2>🏛️ 政策利率</h2>
+  <div class="scrollx"><table id="pT"></table></div>
+ </div>
+</section>
+<section class="band" id="notes">
+ <div class="wrap"><div class="concl" id="nB" style="margin:0"></div><p class="mute" style="margin-top:12px">美元、新台幣與日圓請看<a href="../fx/">匯市頁</a>。</p></div>
+</section>
+
+<script>
+
+function policyTable(D){const p=D.policy||{};const rows=[];
+ if(p.fed)rows.push(['美國聯準會（Fed）',`${fmt(p.fed.lo)}–${fmt(p.fed.hi)}%`,p.fed]);
+ if(p.boj)rows.push(['日本央行',fmt(p.boj.v,2)+'%',p.boj]);
+ if(p.cbc)rows.push(['台灣央行（重貼現率）',fmt(p.cbc.v,3)+'%',p.cbc]);
+ return `<thead><tr><th>央行</th><th>政策利率</th><th class="l">生效／資料日</th><th class="l">說明與來源</th></tr></thead><tbody>${rows.map(([a,b,x])=>`<tr><td>${a}</td><td class="num" style="font-size:20px">${b}</td><td class="l">${esc(x.date||'')}</td><td class="l">${esc(x.note||'')}<br><small>${esc(x.src||'')}</small></td></tr>`).join('')}</tbody>`}
+function notesBox(D){const n=D.notes;if(!n)return '';return `<h3 style="margin-top:0">${esc(n.title)}</h3><ul>${n.items.map(([a,b])=>`<li><b>${esc(a)}：</b>${esc(b)}</li>`).join('')}</ul><p class="src">${esc(n.foot||'')}整理時間 ${esc(D.asof)}。</p>`}
+function quoteRows(D,keys){const N={us10:'美債 10 年期殖利率',us2:'美債 2 年期殖利率',jp10:'日本 10 年期殖利率',tw10:'台灣 10 年期殖利率',dxy:'美元指數 DXY',usdtwd:'美元兌新台幣',usdjpy:'美元兌日圓'};
+ const pct=k=>/10|2$/.test(k)&&k!=='dxy';
+ return `<thead><tr><th>項目</th><th>最新</th><th>變動</th><th class="l">資料日</th><th class="l">來源</th></tr></thead><tbody>${keys.filter(k=>D.quotes[k]).map(k=>{const q=D.quotes[k];const u=pct(k)?'%':'';return `<tr><td>${N[k]}</td><td class="num" style="font-size:20px">${fmt(q.v,k==='usdtwd'?3:2)}${u}</td><td class="${cls(q.chg)}">${q.chg==null?'—':sgn(q.chg,k==='usdtwd'?3:2,'')}</td><td class="l">${esc(q.date)}</td><td class="l"><a href="${esc(q.url||'#')}">${esc(q.src)}</a>${q.note?`<br><small>${esc(q.note)}</small>`:''}</td></tr>`}).join('')}</tbody>`}
+function staleCheck(D){const a=ageDays(D.asof);if(a>=2)$('stale').innerHTML=`<div class="notice"><b>資料停在 ${esc(D.asof.slice(0,10))}：</b>匯市與債市資料已經 ${a} 天沒有更新，以下是當時的數字。</div>`}
+
+getJSON('../data/macro.json').then(D=>{
+ const q=D.quotes,Y=D.yields,T=Y.tenors,n=Y.dates.length,L=Y.v[n-1],P=Y.v[n-2];
+ $('kick').textContent=`整理時間 ${D.asof} · 每天早上更新`;staleCheck(D);
+ const i10=T.indexOf('10Y'),i2=T.indexOf('2Y');
+ $('t10').textContent=fmt(q.us10?.v??L[i10])+'%';
+ if(q.us10?.chg!=null){$('t10c').textContent=sgn(q.us10.chg*100,0,' bp');$('t10c').className='num chg '+cls(q.us10.chg)}
+ $('t10n').textContent=q.us10?`${q.us10.date}，來源 ${q.us10.src}。官方收盤 ${Y.dates[n-1]} 為 ${fmt(L[i10])}%（FRED）。`:`官方收盤 ${Y.dates[n-1]}（FRED）。`;
+ const sp=Object.fromEntries((D.spreads||[]).map(s=>[s.k,s]));
+ $('kfig').innerHTML=[[fmt(q.us2?.v??L[i2])+'%','美債 2 年期（'+esc(q.us2?.date||Y.dates[n-1])+'）'],[sp['10Y−2Y']?fmt(sp['10Y−2Y'].v)+'':'—','10Y−2Y 利差，個百分點（'+esc(sp['10Y−2Y']?.date||'')+'）'],[q.jp10?fmt(q.jp10.v)+'%':'—','日本 10 年期（'+esc(q.jp10?.date||'')+'）'],[q.tw10?fmt(q.tw10.v)+'%':'—','台灣 10 年期（'+esc(q.tw10?.date||'')+'）']].map(([v,s])=>`<div><span class="num">${v}</span><small>${s}</small></div>`).join('');
+ // 曲線：最新 vs 約一個月前
+ const j=Math.max(0,n-22),M=Y.v[j];
+ $('lgA').textContent='最新 '+Y.dates[n-1];$('lgB').textContent='一個月前 '+Y.dates[j];
+ lineChart($('curveC'),T,[{v:M,c:'var(--mute)',w:2,dash:true,dot:false},{v:L,c:'var(--bd)',w:3}]);
+ const bp=(a,b)=>(a-b)*100;
+ $('curveT').innerHTML=`<thead><tr><th>天期</th><th>${Y.dates[n-1].slice(5)}</th><th>較前日</th><th>較一個月前</th></tr></thead><tbody>${T.map((t,k)=>`<tr><td>${t}</td><td><b>${fmt(L[k])}%</b></td><td class="${cls(bp(L[k],P[k]))}">${sgn(bp(L[k],P[k]),0,' bp')}</td><td class="${cls(bp(L[k],M[k]))}">${sgn(bp(L[k],M[k]),0,' bp')}</td></tr>`).join('')}</tbody>`;
+ $('curveSrc').innerHTML=`來源：<a href="${esc(Y.url)}">${esc(Y.src)}</a>，資料至 ${Y.dates[n-1]}。bp 為基點，1 bp＝0.01 個百分點。`;
+ const lab=Y.dates.map(d=>d.slice(5).replace('-','/'));
+ lineChart($('histC'),lab,[{v:Y.v.map(r=>r[i2]),c:'var(--us)'},{v:Y.v.map(r=>r[i10]),c:'var(--bd)',w:3}]);
+ lineChart($('sprC'),lab,[{v:Y.v.map(r=>+(r[i10]-r[i2]).toFixed(2)),c:'var(--bd)'}],{zero:true});
+ $('histSrc').textContent=`${Y.dates[0]} 至 ${Y.dates[n-1]}，來源：${Y.src}。`;
+ $('spT').innerHTML=`<thead><tr><th>利差</th><th>個百分點</th><th class="l">資料日</th><th class="l">計算方式</th></tr></thead><tbody>${(D.spreads||[]).map(s=>`<tr><td>${esc(s.k)}</td><td><b>${s.v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3})}</b></td><td class="l">${esc(s.date||'—')}</td><td class="l">${esc(s.src)}</td></tr>`).join('')}</tbody>`;
+ $('qT').innerHTML=quoteRows(D,['us10','us2','jp10','tw10']);
+ $('pT').innerHTML=policyTable(D);
+ $('nB').innerHTML=notesBox(D);
+}).catch(e=>{console.error(e);fail('kfig','債市資料')});
+
+</script>
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p>每個數字都標有來源與資料日；來源網站沒更新時，本頁也會停在當時的資料。</p>
+</footer>
+</body>
+</html>
