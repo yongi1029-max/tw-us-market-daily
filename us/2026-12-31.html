@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美股盤後分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0f14);--ink:light-dark(#111111,#eef1f5);--mute:light-dark(#55595f,#a8afb8);
+--line:light-dark(#e1e4e8,#252b33);--panel:light-dark(#f4f5f7,#151a21);
+--up:light-dark(#d7261e,#ff5a4e);--dn:light-dark(#0b8f4d,#2fd07f);--acc:light-dark(#1f4fd8,#6f94ff);
+--field:light-dark(#0b2a6b,#0d1f4a);--warn:light-dark(#b86e00,#f2a93b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Noto Sans TC",sans-serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:6px}
+h3{font-size:20px;margin:18px 0 8px}
+p{margin:6px 0}
+a{color:inherit}
+.num{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink);padding:10px max(5vw,16px)}
+.toprow{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;max-width:1240px;margin:0 auto}
+.brand{font-family:"Sofia Sans Condensed","Noto Sans TC";font-weight:800;font-size:22px}
+.brand b{color:var(--acc)}
+select{font:16px "Noto Sans TC",sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:6px auto 0;scrollbar-width:none}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:2px solid var(--acc)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:stretch;padding-top:clamp(20px,3vw,40px)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-size:15px;color:var(--mute)}
+.bigclose{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:14px 0 4px}
+.bigclose .num{font-size:clamp(56px,9vw,104px);line-height:.95}
+.bigclose .chg{font-size:clamp(26px,3.6vw,40px)}
+.kfig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin-top:18px}
+.kfig div{border-top:2px solid var(--ink);padding-top:6px}
+.kfig .num{font-size:30px;display:block;line-height:1.1}
+.kfig small{color:var(--mute);font-size:13px}
+.concl{margin-top:18px;padding:14px 16px;background:var(--panel);border-radius:8px}
+.concl ul{margin:6px 0 0;padding-left:20px}
+.ladder{background:var(--field);color:#fff;border-radius:10px;position:relative;min-height:440px;overflow:hidden}
+.ladder svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.src{font-size:13px;color:var(--mute);margin-top:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.stat{border-top:2px solid var(--ink);padding-top:8px}
+.stat .num{font-size:36px;display:block;line-height:1.05}
+.stat small{color:var(--mute);font-size:13px;display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:700;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink)}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.2em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:var(--panel);border-radius:4px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar .v{text-align:right;font-family:"Sofia Sans Condensed";font-weight:800;font-size:18px}
+.center .t::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}
+.risk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.risk .cell{padding:10px;border-radius:6px;min-height:96px;font-size:14px}
+.risk .hd{font-size:13px;color:var(--mute);padding:4px 0}
+.r3{background:color-mix(in srgb,var(--up) 26%,transparent)}
+.r2{background:color-mix(in srgb,var(--warn) 24%,transparent)}
+.r1{background:var(--panel)}
+.rlabel{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px;align-items:stretch}
+.rlabel>.ax{writing-mode:vertical-rl;font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center}
+ol.act{padding-left:22px;margin:8px 0}
+ol.act li{margin:6px 0}
+.cal{display:grid;gap:0}
+.cal div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cal b{font-family:"Sofia Sans Condensed","Noto Sans TC";font-size:20px}
+.miss li{margin:6px 0}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+footer{background:var(--ink);color:var(--bg);padding:28px max(5vw,16px)}
+footer p{max-width:1240px;margin:6px auto;font-size:14px}
+.pc{width:100%;height:220px;display:block}
+.newsl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+@media(max-width:820px){.newsl{grid-template-columns:minmax(0,1fr)}}
+.nw{border-top:2px solid var(--ink);padding-top:8px}
+.nw .tg{font-size:13px;color:var(--mute)}
+.nw h4{font-size:18px;margin:4px 0 6px;font-family:"Noto Sans TC";font-weight:700;line-height:1.35}
+.nw .im{font-size:15px;margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:6.5em minmax(0,1fr) 5.4em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+nav.site{font-size:15px}nav.site a{display:inline-block;padding:8px 4px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+ <div class="toprow">
+  <div class="brand"><a href="../" style="text-decoration:none">美股<b>盤後</b>分析</a></div>
+  <nav class="site" aria-label="網站"><a href="../">首頁</a> · <a href="../tw/">台股</a> · <b>美股</b> · <a href="../etf/">ETF</a> · <a href="../crypto/">加密貨幣</a> · <a href="../fx/">匯市</a> · <a href="../bond/">債市</a></nav>
+  <label class="mute" style="font-size:14px">交易日（美東）
+   <select id="day"><option>2026-12-31（四）</option></select>
+  </label>
+ </div>
+ <nav class="scroll" aria-label="區塊">
+  <a href="#summary">📌 結論</a><a href="#index">📈 指數</a><a href="#sector">🏭 類股</a><a href="#stocks">💎 個股</a><a href="#earn">📊 財報</a><a href="#flow">🌡️ 資金情緒</a><a href="#rates">🏦 利率與 Fed</a><a href="#fx">💱 匯市商品</a><a href="#news">📰 重大新聞</a><a href="#ai">🤖 AI解析</a><a href="#tw">🇹🇼 台股連動</a><a href="#risk">⚠️ 風險</a><a href="#next">✅ 隔日觀察</a><a href="#sources">🔍 來源缺漏</a>
+ </nav>
+</header>
+
+<section class="band" id="summary" style="border-top:0">
+ <div class="wrap hero">
+  <div>
+   <p class="kicker">資料日 2026/12/31（週四，美東，2026 年最後交易日）· 台灣時間 2027/1/1 清晨 · 每項數字見各區塊來源 · 紅漲綠跌（台灣慣例）</p>
+   <h1>封關日連四黑：伊朗空襲疑慮推升油價 7%，10 年期殖利率升到 5.20%；標普 −0.90%，全年仍漲 6.14%；費半 −1.60%，台指期夜盤跌 509 點</h1>
+   <div class="bigclose"><span class="num">7,265.61</span><span class="num chg dn">▼ 65.83（−0.90%）</span></div>
+   <p class="mute" style="font-size:14px">標普 500 收盤（鉅亨網、自由財經、NOWnews、Motley Fool、StockTitan 一致）。標普成分股 58 家上漲、439 家下跌（TheStreet）。12 月收黑，連四個月下跌，最後四個月全數收黑為 1941 年來首見（鉅亨網）。</p>
+   <div class="kfig">
+    <div><span class="num dn">−0.88%</span><small>道瓊，收 49,520.78（−441.73 點）</small></div>
+    <div><span class="num dn">−0.96%</span><small>那斯達克，收 24,493.17（−236.65 點）</small></div>
+    <div><span class="num dn">−1.60%</span><small>費城半導體，收 9,339.92（−151.43 點）</small></div>
+    <div><span class="num dn">−509</span><small>台指期夜盤收 38,366；台積電 ADR −0.67% 收 339.09 美元</small></div>
+   </div>
+   <div class="concl">
+    <b>📌 一句話結論：川普傳評估對伊朗大規模空襲，油價大漲、美債殖利率跳升，美股封關日連四黑；標普全年仍漲 6.14%、費半全年漲 31.9%，台指期夜盤跌 509 點。</b>
+    <ul>
+     <li><b>原因：</b>伊朗空襲疑慮（布蘭特 +7.13%）；10 年期殖利率 +13 個基點到 5.20%，為 1999 年以來最高年終收盤；晶片管制法 1/2 生效前晶片股續弱；精煉銅 15% 關稅 1/1 起實施。</li>
+     <li><b>現況：</b>微軟 −1.05%、輝達 −1.33%、博通 −1.74%、AMD −1.41%、美光 −2.61%（九連跌）；Freeport +12.5%；航空郵輪股重挫，JetBlue −13.13%；VIX 升到 17.69。</li>
+     <li><b>觀察：</b>美股 1/1 休市，1/4（週一）開出 2027 年第一個交易日；標普盤中低點 7,218 能否守住；1/2 晶片法生效與中國反制；台股 1/4 開紅盤。</li>
+    </ul>
+   </div>
+  </div>
+  <div class="ladder" aria-label="標普 500 關鍵價位">
+   <svg id="lad" role="img" aria-label="標普 500 收盤與近期關鍵價位"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="index">
+ <div class="wrap">
+  <h2>📈 指數：四大指數連四黑封關，費半 −1.60% 最弱；全年標普 +6.14%、那指 +5.38%、道瓊 +3.03%、費半 +31.9%</h2>
+  <p class="mute">鉅亨網：標普全年上漲 6.14%，為 2022 年以來最差年度表現之一；費半第四季重挫 26%，但全年仍大漲 31.9%。</p>
+  <div class="grid3" style="margin-top:16px">
+   <div class="stat"><span class="num">49,520.78</span><small>道瓊 · <span class="dn">−441.73（−0.88%）</span> · 全年 +3.03%</small></div>
+   <div class="stat"><span class="num">7,265.61</span><small>標普 500 · <span class="dn">−65.83（−0.90%）</span> · 全年 +6.14%</small></div>
+   <div class="stat"><span class="num">24,493.17</span><small>那斯達克 · <span class="dn">−236.65（−0.96%）</span> · 全年 +5.38%</small></div>
+   <div class="stat"><span class="num">9,339.92</span><small>費城半導體 · <span class="dn">−151.43（−1.60%）</span> · 全年 +31.9%</small></div>
+   <div class="stat"><span class="num">缺漏</span><small>羅素 2000 · <span class="dn">約 −0.9%</span>（TheStreet，收盤點數查不到）</small></div>
+   <div class="stat"><span class="num up">17.69</span><small>VIX 恐慌指數 · <span class="up">TheStreet 寫前一日 16.82，約 +5.2%</span></small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>當日漲跌（%）</h3>
+    <div class="bars center" id="daybars"></div>
+    <p class="src">羅素 2000、VIX 取 TheStreet 收盤報導；前版 Yahoo 頁面的 12/30 VIX 為 16.89，與 TheStreet 的 16.82 不同，漲幅依 TheStreet 口徑。</p>
+   </div>
+   <div>
+    <h3>本週漲跌（%，12/28–12/31，四個交易日）</h3>
+    <div class="bars center" id="wkbars"></div>
+    <p class="src">本版換算：道瓊、標普、那指、羅素以前版週漲跌連乘今日漲跌（約 −2.1%、−2.2%、−2.7%、−3.1%）；費半以 12/24 收盤 9,743.25 計算為 −4.14%。非官方數字。</p>
+   </div>
+  </div>
+  <p class="src">來源：<a href="https://news.cnyes.com/news/id/6710487">鉅亨網 1/1</a>、<a href="https://www.nownews.com/news/6905269">NOWnews 1/1</a>、<a href="https://www.beloud.com/news/155005387">自由財經（Beloud 轉載）12/31</a>、<a href="https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/">Motley Fool 12/31</a>、<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet 12/31</a>（廣度、VIX、羅素）。</p>
+ </div>
+</section>
+
+<section class="band" id="sector">
+ <div class="wrap">
+  <h2>🏭 類股：只有能源收紅；工業 −1.5%、房地產 −1.4%、科技 −1.3% 領跌</h2>
+  <div class="grid2" style="margin-top:12px">
+   <div>
+    <h3>類股當日漲跌（%，只列查得到的 4 類）</h3>
+    <div class="bars center" id="secbars"></div>
+    <p class="src">TheStreet 收盤數字；StockTitan 寫能源 ETF XLE +0.11%、工業 XLI −1.49%、科技 XLK −1.37%、房地產 XLRE −1.33%。其他 7 類只知收黑，數字缺漏（本版未使用 Alpha Vantage）。</p>
+   </div>
+   <div>
+    <h3>類股看點</h3>
+    <ul>
+     <li><b>廣度極弱：</b>標普 500 上漲 58 家、下跌 439 家；等權重標普 −0.9%（TheStreet）。</li>
+     <li><b>銅礦股大漲：</b>精煉銅關稅帶動 Freeport +12.53%、南方銅業 +4.53%；Comex 銅收漲 10.06%（StockTitan）。</li>
+     <li><b>油價受害股：</b>JetBlue −13.13%、Frontier −10.29%（Motley Fool）；聯合航空約 −4%、挪威郵輪約 −5%（TheStreet）。</li>
+     <li><b>晶片續弱：</b>費半 −1.60%；博通 −1.74%、AMD −1.41%、輝達 −1.33%、美光 −2.61%（StockTitan）。</li>
+     <li><b>全年：</b>標普資訊科技類股第四季重挫 16.5%（鉅亨網）。</li>
+    </ul>
+   </div>
+  </div>
+  <p class="src">來源：<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet 12/31</a>、<a href="https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026">StockTitan 12/31</a>、<a href="https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/">Motley Fool</a>、<a href="https://news.cnyes.com/news/id/6710487">鉅亨網</a>。</p>
+ </div>
+</section>
+
+<section class="band" id="stocks">
+ <div class="wrap">
+  <h2>💎 重要觀察個股：微軟 −1.05%、輝達 −1.33%、博通 −1.74%；特斯拉、SpaceX 小漲</h2>
+  <div class="scroll" style="margin-top:12px"><table class="stack">
+   <thead><tr><th>個股</th><th>12/31 收盤（美元）</th><th>漲跌</th><th>重點</th></tr></thead>
+   <tbody id="caps"></tbody>
+  </table></div>
+  <h3>當日其他波動與年度紀錄</h3>
+  <div class="chips"><span class="chip">Freeport +12.53%</span><span class="chip">南方銅業 +4.53%</span><span class="chip">JetBlue −13.13%</span><span class="chip">Frontier −10.29%</span><span class="chip">挪威郵輪約 −5%</span><span class="chip">聯合航空約 −4%</span><span class="chip">Anthropic −5.65% 收 144.70</span><span class="chip">Moderna 全年 +764%（標普年度冠軍）</span><span class="chip">FICO 全年 −64.6%（標普年度最差）</span><span class="chip">輝達全年約 −27.7%</span><span class="chip">蘋果全年 +24.1%</span></div>
+  <p class="src">來源：<a href="https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/">Motley Fool 12/31</a>（巨頭收盤價與漲跌點數，本版換算漲跌幅）、<a href="https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026">StockTitan</a>（晶片股漲跌幅）、<a href="https://news.cnyes.com/news/id/6710487">鉅亨網</a>（台積電 ADR、年度數字）、<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet</a>。英特爾、高通、甲骨文收盤本版查不到。</p>
+ </div>
+</section>
+
+<section class="band" id="earn">
+ <div class="wrap">
+  <h2>📊 重要個股財報：12/31 沒有重要個股公布財報；台積電已確認 1/14 法說</h2>
+  <h3>12/31（含盤後）</h3>
+  <p>TheStreet 寫當天<b>沒有標普 500 成分股排定公布財報</b>；鉅亨網、NOWnews、StockTitan 的盤後報導也沒有提到任何財報。</p>
+  <h3>即將公布與最近一季（時間為台灣時間）</h3>
+  <div class="scroll" style="margin-top:12px"><table class="stack">
+   <thead><tr><th>個股</th><th>下次公布</th><th>最近一季（公布日）</th><th>重點：營收、成長、獲利、指引</th></tr></thead>
+   <tbody>
+    <tr><td><b>台積電 TSM</b></td><td><b>已確認 1/14（四）</b>，時間未見公布（工商時報 12/25）</td><td>2026 Q3（10/15）</td><td>營收 467.2 億美元，美元計年增 41.2%；毛利率 66.4%；EPS 新台幣 29.43 元。Q4 指引營收 523–543 億美元、毛利率 65%–67%。工商時報稱市場估 Q4 EPS 上看 30 元。</td></tr>
+    <tr><td><b>特斯拉 TSLA</b></td><td>推估 1 月下旬</td><td>2026 Q3（10/21）</td><td>營收 280.5 億美元，與去年持平；調整後 EPS 0.48 美元；GAAP 淨利年減 43%。</td></tr>
+    <tr><td><b>Meta META</b></td><td>推估 1 月下旬</td><td>2026 Q3（10/21）</td><td>營收 646 億美元，年增 26%；EPS 3.83 美元（扣除法律費用 7.40 美元）。Q4 營收指引 730–760 億美元。</td></tr>
+    <tr><td><b>微軟 MSFT</b></td><td>推估 1 月下旬</td><td>FY27 Q1（10/28）</td><td>營收 923 億美元，年增 19%；Azure 成長 48%；單季資本支出 452 億美元。</td></tr>
+    <tr><td><b>蘋果 AAPL</b></td><td>推估 1 月下旬到月底</td><td>FY26 Q4（11/2 報導）</td><td>營收 1,145 億美元，年增 12%；EPS 2.10 美元。</td></tr>
+    <tr><td><b>Alphabet GOOGL</b></td><td>推估 2 月上旬</td><td>2026 Q3（10/28）</td><td>營收 1,275.8 億美元，年增 25%；Google 雲端 307 億美元，年增 103%；營業利益 405.8 億美元。</td></tr>
+    <tr><td><b>亞馬遜 AMZN</b></td><td>推估 2 月上旬</td><td>2026 Q3（10/29）</td><td>營收 2,019 億美元，年增 12%；AWS 460 億美元，年增 39%。Q4 營收指引 2,400–2,470 億美元。</td></tr>
+    <tr><td><b>AMD</b></td><td>推估 2 月上旬</td><td>2026 Q3（11/3）</td><td>營收 134 億美元，年增 45%；資料中心 85 億美元，年增 97%。Q4 營收指引約 170 億美元。</td></tr>
+    <tr><td><b>輝達 NVDA</b></td><td>推估 2 月下旬</td><td>FY27 Q3（11/17）</td><td>營收 1,158 億美元，年增 103%；資料中心 1,076 億美元；毛利率 74.8%。Q4 營收指引 1,300 億美元。</td></tr>
+    <tr><td><b>博通 AVGO</b></td><td>推估 3 月上旬</td><td>FY26 Q4（12/9）</td><td>營收 354.4 億美元，年增 97%；AI 晶片營收 223 億美元，年增 245%。FY27 Q1 營收指引 387 億美元。</td></tr>
+    <tr><td><b>甲骨文 ORCL</b></td><td>推估 3 月中旬</td><td>FY27 Q2（12/14）</td><td>營收 221 億美元，年增 38%；調整後 EPS 2.04 美元；自由現金流 −244 億美元。</td></tr>
+    <tr><td><b>Jabil JBL</b></td><td>推估 3 月中旬</td><td>FY27 Q1（12/16）</td><td>核心 EPS 4.96 美元（預期 4.05）；全年核心 EPS 指引上調到 22.25 美元。</td></tr>
+    <tr><td><b>Lennar LEN</b></td><td>推估 3 月中旬</td><td>FY26 Q4（12/16）</td><td>營收 76.5 億美元，年減 18%；調整後 EPS 0.79 美元（預期 1.43）。</td></tr>
+    <tr><td><b>美光 MU</b></td><td>推估 3 月下旬</td><td>FY27 Q1（12/17）</td><td>營收 636.1 億美元；調整後 EPS 39.93 美元；Q2 營收指引 680 億美元。</td></tr>
+    <tr><td><b>Paychex PAYX</b></td><td>推估 3 月下旬</td><td>FY27 Q2（12/22）</td><td>營收 16.26 億美元，年增 4%；調整後 EPS 1.30 美元（預期 1.27）；全年調整後 EPS 指引上調到 5.95–6.01 美元。</td></tr>
+    <tr><td><b>KB Home KBH</b></td><td>推估 3 月下旬</td><td>FY26 Q4（12/22 盤後）</td><td>營收 15.4 億美元（預期 15.6 億）；EPS 1.07 美元（預期 1.23）；淨訂單年減 24%。</td></tr>
+    <tr><td><b>Nike、Accenture、General Mills</b></td><td>推估 3 月下旬</td><td>12/17</td><td>Nike 營收 110.2 億美元年減 11%；Accenture 營收 194 億美元年增 4%；General Mills 淨銷售 47 億美元。</td></tr>
+    <tr><td><b>嘉年華、Darden、CarMax</b></td><td>推估 3 月下旬到 4 月</td><td>12/18</td><td>嘉年華營收 64.6 億美元；Darden 營收 32.9 億美元年增 6.0%；CarMax EPS 0.76 美元（預期 0.42）。</td></tr>
+   </tbody>
+  </table></div>
+  <p class="src">來源：<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet 12/31</a>（當日無標普成分股財報）、<a href="https://www.ctee.com.tw/news/20261225700043-430201">工商時報 12/25</a>（台積電 1/14 法說）；其他公司最近一季數字沿用前幾版已查證來源；標「推估」者依去年同季推估，未經公司確認。美國大型銀行 1 月中旬起的財報日期本版未查證。</p>
+ </div>
+</section>
+
+<section class="band" id="flow">
+ <div class="wrap">
+  <h2>🌡️ 資金與情緒：VIX 升到 17.69，58 漲 439 跌，資金轉向能源與銅礦</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">17.69</span><small>VIX 收盤，盤中一度 19.08（TheStreet）</small></div>
+   <div class="stat"><span class="num dn">58 / 439</span><small>標普 500 上漲／下跌家數（TheStreet）</small></div>
+   <div class="stat"><span class="num up">約 49,400</span><small>比特幣，美東 16:00 約 +1.0%～+1.9%（Motley Fool、TheStreet）</small></div>
+  </div>
+  <h3>判讀</h3>
+  <ul>
+   <li><b>地緣風險升溫：</b>川普傳評估重啟對伊朗大規模打擊，油價大漲、殖利率走高（鉅亨網）；StockTitan 另提到荷莫茲海峽附近的航運事件。</li>
+   <li><b>年底行情落空：</b>三大指數連四天下跌；標普 12 月 −1.1%，連四個月收黑（TheStreet、鉅亨網）。</li>
+   <li><b>AI 疑慮延續：</b>輝達第四季 −41%、全年約 −27.7%（鉅亨網）；Anthropic 掛牌股 −5.65%。</li>
+   <li><b>VIX 仍在 20 以下：</b>恐慌升溫但未失控。</li>
+   <li><b>Put/Call 比、信用利差、類股 ETF 成交量本版查不到。</b></li>
+  </ul>
+  <p class="src">來源：<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet</a>、<a href="https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026">StockTitan</a>、<a href="https://news.cnyes.com/news/id/6710487">鉅亨網</a>、<a href="https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/">Motley Fool</a>。</p>
+ </div>
+</section>
+
+<section class="band" id="rates">
+ <div class="wrap">
+  <h2>🏦 美債殖利率與 Fed：10 年期跳升 13 個基點到 5.20%，1999 年來最高年終收盤</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">5.20%</span><small>10 年期，+12～13 個基點（TheStreet、鉅亨網；StockTitan 寫 5.21%）</small></div>
+   <div class="stat"><span class="num up">4.98%</span><small>2 年期，+13 個基點（TheStreet）；鉅亨網寫 4.99%、+16 個基點，2024 年 5 月來新高</small></div>
+   <div class="stat"><span class="num">缺漏</span><small>30 年期收盤查不到；美東早盤 8:33 為 5.55%（TheStreet）</small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>10 年期美債殖利率，近 3 個月（%）</h3>
+    <svg class="pc" id="ylc" role="img" aria-label="10 年期美債殖利率近三個月走勢"></svg>
+    <p class="src">9/11–12/10 用財政部 H.15 官方日資料（Alpha Vantage，前幾版抓取）；12/11 起為媒體收盤值（虛線），12/31 取 5.20%。債市 12/31 提早於美東 14:00 收市。</p>
+   </div>
+   <div>
+    <h3>Fed 與總經</h3>
+    <ul>
+     <li><b>2026 年政策：</b>Fed 全年兩度升息，累計 2 碼；12 月會議紀錄顯示幾乎所有官員認為有必要進一步緊縮（鉅亨網）。</li>
+     <li><b>下次會議：</b>1/26–27 FOMC。前版經濟日報引 CME 資料，交易員估 1 月與 3 月各升 1 碼的機率約 60%；本版沒有查到新數字。</li>
+     <li><b>初領失業金：</b>週至 12/26 為 18.8 萬人，預期 18.5 萬、前值 18.2 萬，三週最高（TheStreet）。</li>
+     <li><b>續領失業金：</b>週至 12/19 為 163.7 萬人（TheStreet）。</li>
+    </ul>
+   </div>
+  </div>
+  <p class="src">來源：<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet</a>、<a href="https://news.cnyes.com/news/id/6710487">鉅亨網</a>、<a href="https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026">StockTitan</a>。</p>
+ </div>
+</section>
+
+<section class="band" id="fx">
+ <div class="wrap">
+  <h2>💱 匯市與商品：布蘭特 +7.13% 收 90.33，銅大漲約 10%；美元指數升到約 107.5</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num up">90.33</span><small>布蘭特原油結算，+7.13%（鉅亨網、StockTitan）</small></div>
+   <div class="stat"><span class="num up">約 3,586</span><small>黃金，+1.49%（Motley Fool）；全年約 −18.6%（TheStreet）</small></div>
+   <div class="stat"><span class="num">缺漏</span><small>美元兌新台幣 12/31 收盤查不到；12/28 台北收盤 33.031（中央社）</small></div>
+  </div>
+  <div class="grid2" style="margin-top:8px">
+   <div>
+    <h3>主要報價</h3>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>品項</th><th>12/31</th><th>變動／說明</th></tr></thead>
+     <tbody id="fxt"></tbody>
+    </table></div>
+   </div>
+   <div>
+    <h3>美元兌新台幣，近 3 個月（國際報價收盤，至 12/11）</h3>
+    <svg class="pc" id="fxc" role="img" aria-label="美元兌新台幣近三個月走勢"></svg>
+    <p class="src">走勢圖為前幾版 Alpha Vantage 國際報價，至 12/11；之後的台北收盤：12/21 33.032、12/24 33.043、12/28 33.031（中央社）。</p>
+   </div>
+  </div>
+  <p style="margin-top:10px"><b>🤖 AI 研判：</b>伊朗空襲疑慮推升油價，殖利率與美元同步走高，黃金也反彈；油價若續升，通膨與升息預期可能再升溫。</p>
+  <p class="src">來源：<a href="https://news.cnyes.com/news/id/6710487">鉅亨網 1/1</a>（布蘭特、西德州原油）、<a href="https://pro.thestreet.com/stock-market-today/2026-12-31">TheStreet 12/31</a>（美元指數、銅、黃金全年）、<a href="https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/">Motley Fool</a>（黃金、比特幣）、<a href="https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026">StockTitan</a>（Comex 銅）、<a href="https://www.cna.com.tw/news/afe/202612280236.aspx">中央社</a>（12/28 新台幣）。</p>
+ </div>
+</section>
+
+<section class="band" id="news">
+ <div class="wrap">
+  <h2>📰 產業與公司重大新聞：伊朗空襲疑慮、精煉銅 15% 關稅、晶片法 1/2 生效</h2>
+  <p class="mute">只收錄查證過發布日期的新聞；「可能影響」為 AI 研判。</p>
+  <div class="newsl" id="newsl"></div>
+ </div>
+</section>
+
+<section class="band" id="ai" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>🤖 AI 解析：油價與殖利率同步急升，美股以四連黑收尾；2027 年開局先看利率與地緣風險</h2>
+  <p class="mute">以下是 AI 根據本頁已查證的公開數據所做的推論，不是投資建議。查不到的數據（例如 Put/Call 比、信用利差、日圓與歐元收盤、30 年期收盤、7 類類股漲跌）沒有拿來推論。</p>
+
+  <h3>盤勢解讀</h3>
+  <ul>
+   <li><b>壓力來源換成油價：</b>12/30 是 Fed 會議紀錄，12/31 是伊朗空襲疑慮；布蘭特 +7.13%，10 年期殖利率 +13 個基點，兩者一起推高評價壓力。</li>
+   <li><b>能源與原物料逆勢：</b>能源類股是唯一上漲類股，銅礦股大漲；航空郵輪重挫，資金依油價方向移動。</li>
+   <li><b>晶片連續弱勢：</b>費半第四季 −26%，但全年仍 +31.9%；晶片法 1/2 生效前賣壓未止。</li>
+   <li><b>廣度未改善：</b>連兩天超過 430 家下跌，賣壓仍是全面性的。</li>
+  </ul>
+
+  <h3>訊號儀表板</h3>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>訊號</th><th>12/31 數據</th><th>AI 判讀</th><th>方向</th></tr></thead>
+   <tbody id="sig"></tbody>
+  </table></div>
+
+  <h3>三種情境推演（2027 年第一週 1/4–1/8，以標普 500 為準）</h3>
+  <div class="grid3" id="scen"></div>
+  <p class="src">權重為 AI 依目前數據的主觀判斷，會隨每天數據更新。7,265.61 為 12/31 收盤；7,218 為 12/31 盤中低點（TheStreet）；7,331.44 為 12/30 收盤；7,301.33 為 12/18 收盤；7,393.40 為 12/29 收盤。都不是支撐或壓力保證。</p>
+
+  <h3>判讀思路</h3>
+  <ol class="act">
+   <li><b>油價：</b>伊朗局勢若升級，油價續漲會推升通膨與升息預期。</li>
+   <li><b>殖利率：</b>10 年期站上 5.2%，高估值科技股評價壓力延續。</li>
+   <li><b>晶片法 1/2 生效：</b>中國是否宣布反制（例如稀土）。</li>
+   <li><b>台積電 1/14 法說：</b>是 AI 供應鏈 2027 年第一個重要指引。</li>
+  </ol>
+ </div>
+</section>
+
+<section class="band" id="tw">
+ <div class="wrap">
+  <h2>🇹🇼 對台股的連動：台股 12/31 封關收 38,835，夜盤跌 509 點收 38,366</h2>
+  <div class="grid3" style="margin-top:12px">
+   <div class="stat"><span class="num dn">38,366</span><small>台指期夜盤，−509 點（民視 1/1 06:52）</small></div>
+   <div class="stat"><span class="num dn">339.09</span><small>台積電 ADR（美元），−2.29（−0.67%）；全年 +11.58%（鉅亨網）</small></div>
+   <div class="stat"><span class="num dn">38,835.27</span><small>加權指數 12/31 收盤，−240.64 點（−0.62%）（FTNN，經 Yahoo 相關報導；單一來源）</small></div>
+  </div>
+  <ul style="margin-top:12px">
+   <li><b>期貨夜盤：</b>小台指 38,347（−528）、電子期 2,383.95（−39.7）、台積電期貨 2,136（−17）（民視）。</li>
+   <li><b>ADR：</b>台積電 −0.67%；日月光、聯電、中華電、鴻海本版查不到。</li>
+   <li><b>連動判讀：</b>台股 12/31 封關已跌 240 點，美股晚上再跌、夜盤續跌 509 點，1/4 開紅盤可能先承壓；油價與殖利率走高對高本益比電子股不利。</li>
+   <li><b>留意：</b>台股 1/1 休市、1/2 為週六，下一個交易日為 1/4（週一）；晶片法 1/2 生效；台積電 1/14 法說。</li>
+   <li><b>法人、成交值、新台幣收盤：</b>12/31 數字本版查不到。</li>
+  </ul>
+  <p class="src">來源：<a href="https://www.ftvnews.com.tw/news/detail/2027101W0076">民視新聞 1/1</a>（夜盤）、<a href="https://news.cnyes.com/news/id/6710487">鉅亨網</a>（台積電 ADR）、<a href="https://tw.stock.yahoo.com/news/%E7%BE%8E%E8%82%A12026%E5%B9%B4%E5%B0%81%E9%97%9C%E6%94%B6%E9%BB%91-%E6%A8%99%E6%99%AE%E5%89%B585%E5%B9%B4%E4%BE%86%E9%A6%96%E8%A6%8B%E9%80%A3%E8%B7%8C4%E5%80%8B%E6%9C%88%E7%B4%80%E9%8C%84-224012028.html">Yahoo 股市</a>（相關報導列出的 FTNN 加權指數收盤）。</p>
+ </div>
+</section>
+
+<section class="band" id="risk">
+ <div class="wrap">
+  <h2>⚠️ 風險矩陣：伊朗衝突與油價、長端殖利率、晶片法 1/2 生效是最高風險</h2>
+  <p class="mute">以下為分析研判，不是官方數據。</p>
+  <div class="rlabel" style="margin-top:12px">
+   <div class="ax">發生機率 ↑</div>
+   <div>
+    <div class="risk">
+     <div class="hd">影響中</div><div class="hd">影響高</div><div class="hd">影響極高</div>
+     <div class="cell r2"><b>技術面轉弱</b><br>連四黑、標普連四個月收黑</div>
+     <div class="cell r3"><b>晶片管制法生效</b><br>1/2 生效</div>
+     <div class="cell r3"><b>殖利率上升</b><br>10 年期 5.20%，Fed 傾向再升息</div>
+     <div class="cell r2"><b>銅關稅</b><br>1/1 起 15%，2028 年升至 30%</div>
+     <div class="cell r3"><b>伊朗衝突與油價</b><br>布蘭特單日 +7.13%</div>
+     <div class="cell r3"><b>中國稀土反制</b><br>路透稱北京考慮擴大限制，未證實</div>
+     <div class="cell r1"><b>就業轉弱</b><br>初領失業金升到三週高</div>
+     <div class="cell r2"><b>AI 資安與監管</b><br>2/9 聽證</div>
+     <div class="cell r1"><b>費半再修正</b><br>第四季已跌 26%</div>
+    </div>
+    <p class="mute" style="font-size:13px;margin-top:6px">由上到下：機率高 → 低。</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="next">
+ <div class="wrap grid2">
+  <div>
+   <h2>✅ 隔日觀察與行動摘要</h2>
+   <ol class="act">
+    <li><b>價位：</b>1/4 標普 500 能否守住 12/31 盤中低點 7,218，能否站回 7,301.33（12/18 收盤）。</li>
+    <li><b>油價：</b>布蘭特能否守在 90 美元之下；伊朗局勢是否升級。</li>
+    <li><b>利率：</b>10 年期能否回到 5.2% 之下。</li>
+    <li><b>晶片：</b>1/2 晶片法生效後中國反應；費半能否守住 9,300。</li>
+    <li><b>台股：</b>夜盤收 38,366，看 1/4 開紅盤能否守住 38,000。</li>
+   </ol>
+  </div>
+  <div>
+   <h3 style="margin-top:0">📅 接下來的事件（美東時間，台灣時間多為隔日清晨）</h3>
+   <div class="cal" id="cal"></div>
+   <p class="src">來源：StockTitan、鉅亨網（1/1 休市、1/4 首個交易日、晶片法 1/2 生效）、工商時報（台積電 1/14）、前版鉅亨網（2/9 聽證、指數成分股調整）、聯合報（CES）、Vistap（聖誕行情期間）、NDFX（FOMC 日期）、世界日報與 StockTitan（休兵新期限）。</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="sources">
+ <div class="wrap">
+  <h2>🔍 資料來源與缺漏</h2>
+  <div class="grid2" style="margin-top:12px">
+   <div>
+   <h3>這版查不到的數字</h3>
+   <ul class="miss">
+    <li>羅素 2000 收盤點數（只有約 −0.9%）</li>
+    <li>7 個類股（原物料、非必需消費、必需消費、醫療、金融、通訊、公用事業）的漲跌與類股 ETF 成交量</li>
+    <li>30 年期殖利率收盤；美元指數確切收盤（只有美東 16:00 約 107.5）；歐元、日圓、12/31 新台幣收盤</li>
+    <li>英特爾、高通、甲骨文、博通、AMD、美光收盤價（後三者只有漲跌幅）</li>
+    <li>日月光、聯電、中華電、鴻海 ADR</li>
+    <li>台股 12/31 法人買賣超、成交值</li>
+    <li>Put/Call 比；信用利差；NYSE／那斯達克總成交量</li>
+   </ul>
+   </div>
+   <div>
+   <h3>找過的地方與限制</h3>
+   <p>收盤數字以鉅亨網、自由財經（Beloud 轉載）、NOWnews、民視、Motley Fool、StockTitan、TheStreet 交叉比對。本版沒有使用 Alpha Vantage。自由財經原文頁面讀取失敗，改用轉載。新台幣搜尋只找到 12/28 以前的中央社報導。</p>
+   <details><summary>數字有出入的地方</summary>
+    <p>10 年期：TheStreet 5.20%、鉅亨網 5.2%、StockTitan 5.21%，Motley Fool 寫 5.06%「小幅走低」，與其他三家相反，採用 5.20%。2 年期：TheStreet 4.98%（+13 個基點）、鉅亨網 4.99%（+16 個基點）。VIX 前一日：TheStreet 16.82、前版 Yahoo 16.89。黃金：Motley Fool 3,586.20（+1.49%）、TheStreet 約 3,585（+1.4%）。比特幣：Motley Fool +1.0%、TheStreet +1.9%。能源類股：TheStreet +0.3%、XLE +0.11%。加權指數 12/31 收盤只見 FTNN 一個來源。Alphabet 本版用 GOOG（Motley Fool 報價），前版用 GOOGL，兩者股價不同。</p>
+   </details>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <p><b>投資免責聲明：</b>本頁為公開資訊整理與分析研判，由 AI 整理，僅供參考，不構成任何投資建議或買賣邀約。投資有風險，請自行判斷並承擔盈虧。</p>
+ <p style="opacity:.75">資料日 2026/12/31（美東）· 整理於 2027/1/1（台北）</p>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+const cbar=(rows,max,unit='')=>rows.map(([l,v,s])=>{const w=Math.min(50,Math.abs(v)/max*50);const pos=v<0?`right:50%;width:${w}%;background:var(--dn)`:`left:50%;width:${w}%;background:var(--up)`;return `<div class="bar"><span>${l}</span><span class="t"><i style="${pos}"></i></span><span class="v ${v<0?'dn':'up'}">${s??((v>0?'+':'')+fmt(v)+unit)}</span></div>`}).join('');
+
+$('daybars').innerHTML=cbar([['道瓊',-0.88],['標普 500',-0.90],['那斯達克',-0.96],['費城半導體',-1.60],['羅素 2000',-0.9,'約 −0.9%'],['VIX',5.2,'約 +5.2%']],10,'%');
+$('wkbars').innerHTML=cbar([['道瓊',-2.1,'約 −2.1%'],['標普 500',-2.2,'約 −2.2%'],['那斯達克',-2.7,'約 −2.7%'],['費城半導體',-4.14],['羅素 2000',-3.1,'約 −3.1%']],5,'%');
+const sec=[['能源',0.3],['科技',-1.3],['房地產',-1.4],['工業',-1.5]];
+$('secbars').innerHTML=cbar(sec,2,'%');
+
+const caps=[
+['蘋果 AAPL','337.33',-0.78,'全年 +24.1%，七巨頭最佳（鉅亨網）'],
+['微軟 MSFT','457.31',-1.05,'—'],
+['Alphabet GOOG','277.68',-0.26,'本版用 GOOG 報價'],
+['亞馬遜 AMZN','270.02',-0.67,'—'],
+['Meta META','703.13',-0.29,'—'],
+['輝達 NVDA','134.85',-1.33,'第四季 −41%、全年約 −27.7%（鉅亨網）'],
+['特斯拉 TSLA','389.99',0.63,'—'],
+['博通 AVGO','缺漏',-1.74,'只有漲跌幅（StockTitan）'],
+['台積電 ADR TSM','339.09',-0.67,'−2.29 美元；全年 +11.58%'],
+['AMD','缺漏',-1.41,'只有漲跌幅（StockTitan）'],
+['美光 MU','缺漏',-2.61,'九連跌（StockTitan、鉅亨網）'],
+['高通 QCOM','缺漏',null,'查不到'],
+['英特爾 INTC','缺漏',null,'查不到'],
+['甲骨文 ORCL','缺漏',null,'收盤查不到（盤中約 −2.3%）'],
+['SpaceX SPCX','152.34',0.89,'—'],
+['Freeport FCX','缺漏',12.53,'精煉銅關稅帶動，2025 年 4 月來最大漲幅']];
+$('caps').innerHTML=caps.map(r=>`<tr><td>${r[0]}</td><td class="num" style="font-size:18px">${r[1]}</td><td class="${r[2]==null?'':r[2]<0?'dn':r[2]>0?'up':''}">${r[2]==null?'缺漏':(r[2]>0?'+':'')+r[2].toFixed(2)+'%'}</td><td style="text-align:left">${r[3]}</td></tr>`).join('');
+
+const fxr=[['美元指數 DXY','約 107.5','+0.5%（美東 16:00），2025 年 2 月來最高；全年 +8.9%（TheStreet）'],['歐元 EUR/USD','缺漏','全年兌美元 −9.8%（TheStreet），當日收盤查不到'],['日圓 USD/JPY','缺漏','查不到'],['新台幣 USD/TWD','缺漏','12/31 查不到；12/28 台北收盤 33.031'],['西德州原油','80.87','+5.91%（結算）'],['布蘭特原油','90.33','+7.13%（結算），全年約 +48%'],['黃金','約 3,586','+1.49%'],['比特幣','約 49,400','美東 16:00，+1.0%～+1.9%'],['Comex 銅','約 6.02／磅','+10.06%（結算漲幅，StockTitan）']];
+$('fxt').innerHTML=fxr.map(r=>`<tr><td>${r[0]}</td><td class="num" style="font-size:18px">${r[1]}</td><td style="text-align:left">${r[2]}</td></tr>`).join('');
+
+const nws=[
+['地緣','12/31','川普傳評估重啟對伊朗的大規模軍事打擊，油價大漲、美債殖利率走高','布蘭特 +7.13%，航空郵輪股重挫，能源類股唯一收紅。','鉅亨網','https://news.cnyes.com/news/id/6710487'],
+['關稅','12/31','白宮宣布 2027/1/1 起對進口精煉銅課 15% 關稅，2028 年升至 30%','Comex 銅 +10.06%，Freeport +12.53%。','StockTitan','https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026'],
+['晶片','12/31','限制中國取得先進美國晶片的法律將於 1/2 生效，晶片股走弱','費半 −1.60%，美光九連跌。','StockTitan','https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026'],
+['航空','12/31','油價大漲拖累航空股，JetBlue −13.13%、Frontier −10.29%','油價若續升，運輸業成本壓力加大。','Motley Fool','https://www.fool.com/coverage/stock-market-today/2026/12/31/stock-market-today-dec-31-dow-s-and-p-500-and-nasdaq-tumble-as-oil-surges-and-copper-tariffs-shake-wall-street-on-2026-s-final-trading-day/'],
+['年度','12/31','標普全年 +6.14%，最後四個月全數收黑為 1941 年來首見；費半全年 +31.9%','2027 年開局市場對 AI 與利率較為謹慎。','鉅亨網','https://news.cnyes.com/news/id/6710487'],
+['個股','12/31','Moderna 因癌症疫苗試驗佳績全年 +764%；FICO 全年 −64.6%','年度贏家與輸家差距極大。','鉅亨網','https://news.cnyes.com/news/id/6710487'],
+['總經','12/31','初領失業金 18.8 萬人，高於預期，三週最高','就業市場略轉弱，但仍處低檔。','TheStreet','https://pro.thestreet.com/stock-market-today/2026-12-31'],
+['AI','12/31','Anthropic 掛牌股收 144.70 美元，−5.65%','AI 題材股續受壓。','StockTitan','https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026']];
+$('newsl').innerHTML=nws.map(([t,d,h,im,src,u])=>`<div class="nw"><div class="tg">${t} · ${d}</div><h4>${h}</h4><div class="im"><b>可能影響：</b>${im}</div><div class="src">來源：<a href="${u}">${src}</a></div></div>`).join('');
+
+const sig=[['指數','標普 −0.90%、道瓊 −0.88%，連四黑','偏弱',-1],
+['費城半導體','−1.60%，收 9,339.92','續弱',-1],
+['類股廣度','只有能源收紅；58 漲 439 跌','全面賣壓',-1],
+['VIX','17.69','升溫但未恐慌',0],
+['10 年期殖利率','5.20%，+13 個基點','評價壓力升高',-1],
+['2 年期殖利率','4.98%～4.99%','升息預期仍在',-1],
+['原油','布蘭特 90.33，+7.13%','通膨壓力回升',-1],
+['美元指數','約 107.5，+0.5%','資金偏向美元',-1],
+['台指期夜盤','−509 點','台股開紅盤先承壓',-1]];
+const tag=d=>d<0?'<span class="dn">偏空</span>':d>0?'<span class="up">偏多</span>':'<span>中性</span>';
+$('sig').innerHTML=sig.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td><td style="text-align:left">${r[2]}</td><td>${tag(r[3])}</td></tr>`).join('');
+
+const sc=[['偏空：油價與殖利率續升','40%','var(--dn)',['伊朗局勢升級','10 年期站穩 5.2% 以上','晶片法生效、中國反制'],'跌破 7,218（12/31 盤中低點）'],
+['中性：年初震盪整理','45%','var(--mute)',['油價高檔持平','殖利率不再上升','年初資金觀望'],'在 7,218 至 7,331.44 之間'],
+['偏多：年初反彈','15%','var(--up)',['地緣緊張降溫、油價回落','殖利率回落','晶片股止跌'],'站回 7,331.44（12/30 收盤）']];
+$('scen').innerHTML=sc.map(([t,w,c,cond,tg])=>`<div class="stat" style="border-top-color:${c}"><b style="font-size:18px">${t}</b><span class="num" style="color:${c}">${w}</span><small>AI 主觀權重</small><ul style="padding-left:18px;margin:8px 0">${cond.map(x=>`<li>${x}</li>`).join('')}</ul><b>目標：</b>${tg}</div>`).join('');
+
+const cal=[['1/1 五','元旦，美股、台股休市'],['1/2','晶片出口管制法生效'],['1/4 一','美股、台股 2027 年第一個交易日；標普 500 成分股調整生效（Axiom 取代 Aptiv）'],['1/5','聖誕行情觀察期結束（Vistap）'],['1/6','CES 美國消費性電子展'],['1/14 四','台積電法說會（已確認，工商時報）'],['1/26–27','下次 FOMC 會議'],['2/9','AI 五大公司執行長眾議院聽證'],['2027/7/10','美中貿易休兵新期限']];
+$('cal').innerHTML=cal.map(([d,t])=>`<div><b>${d}</b><span>${t}</span></div>`).join('');
+
+const lad=$('lad');
+const lv=[[7331.44,'7,331.44　前一日（12/30）收盤',1,-6],[7301.33,'7,301.33　12/18 收盤',1,18],[7265.61,'7,265.61　12/31 收盤',2,20],[7218,'7,218　12/31 盤中低點',0,-6]];
+const drawL=()=>{const W=lad.clientWidth,H=lad.clientHeight;if(!W||!H)return;const top=7360,bot=7180,y=v=>(top-v)/(top-bot)*H;
+let s=`<rect x="${W*0.08}" y="${y(7331.44)}" width="${W*0.22}" height="${Math.max(3,y(7265.61)-y(7331.44))}" fill="#2fd07f" opacity=".9"/>`;
+s+=`<text x="${W*0.19}" y="${y(7340)}" text-anchor="middle" fill="#fff" font-family="Sofia Sans Condensed" font-weight="800" font-size="${Math.max(22,W*0.06)}">−0.90%</text>`;
+lv.forEach(([v,t,k,dy])=>{const yy=y(v);s+=`<line x1="${W*0.34}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#fff" stroke-opacity="${k==1?.5:.85}" stroke-dasharray="${k==1?'5 5':''}" stroke-width="${k==2?3:1}"/><text x="${W*0.36}" y="${yy+dy}" fill="#fff" font-size="${k==2?17:14}" font-weight="${k==2?700:400}" font-family="Noto Sans TC">${t}</text>`});
+s+=`<text x="${W*0.08}" y="${y(7200)}" fill="#fff" opacity=".85" font-size="13" font-family="Noto Sans TC">綠色區塊＝前一日收盤到今日收盤的跌幅</text>`;
+s+=`<text x="${W*0.08}" y="${H-14}" fill="#fff" opacity=".85" font-size="13" font-family="Noto Sans TC">標普 500 關鍵價位（收盤價與 TheStreet 盤中低點）</text>`;
+lad.innerHTML=s};
+const ro1=new ResizeObserver(drawL);ro1.observe(lad);
+
+const line=(svg,data,mx,mn,grid,fmtG,ref,last)=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const L=44,R=10,T=14,B=26;const x=i=>L+i*(W-L-R)/(data.length-1),y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+let s='';grid.forEach(g=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(g)}" y2="${y(g)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(g)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtG(g)}</text>`});
+if(ref)s+=`<line x1="${L}" x2="${W-R}" y1="${y(ref[0])}" y2="${y(ref[0])}" stroke="var(--up)" stroke-dasharray="4 4"/><text x="${L+4}" y="${y(ref[0])-5}" font-size="12" fill="var(--up)">${ref[1]}</text>`;
+const n=data.length-last;
+s+=`<path d="${data.slice(0,n).map((d,i)=>(i?'L':'M')+x(i)+' '+y(d[1])).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+if(last){s+=`<path d="${data.slice(n-1).map((d,j)=>(j?'L':'M')+x(n-1+j)+' '+y(d[1])).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="4 3"/>`;for(let i=n;i<data.length;i++)s+=`<circle cx="${x(i)}" cy="${y(data[i][1])}" r="5" fill="var(--acc)"/>`}
+const step=W<500?21:10;data.forEach((d,i)=>{if(i%step&&i!=data.length-1)return;s+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i==data.length-1?'end':'middle'}" font-size="12" fill="currentColor" opacity=".6">${d[0]}</text>`});
+svg.innerHTML=s};
+
+const ten=[['09/11',4.96],['09/14',4.97],['09/15',5],['09/16',5.01],['09/17',4.94],['09/18',5.01],['09/21',4.96],['09/22',4.96],['09/23',5.11],['09/24',5.18],['09/25',5.17],['09/28',5.24],['09/29',5.26],['09/30',5.29],['10/01',5.24],['10/02',5.28],['10/05',5.31],['10/06',5.27],['10/07',5.28],['10/08',5.22],['10/09',5.24],['10/13',5.21],['10/14',5.19],['10/15',5.1],['10/16',5.09],['10/19',5.15],['10/20',5.12],['10/21',5.13],['10/22',4.96],['10/23',5],['10/26',5],['10/27',4.99],['10/28',5.05],['10/29',4.98],['10/30',4.94],['11/02',4.91],['11/03',4.95],['11/04',4.9],['11/05',4.84],['11/06',4.86],['11/09',4.88],['11/10',4.98],['11/12',5.1],['11/13',5.15],['11/16',5.12],['11/17',5.1],['11/18',5.07],['11/19',5.04],['11/20',4.92],['11/23',4.92],['11/24',4.91],['11/25',4.85],['11/27',4.94],['11/30',4.93],['12/01',5.06],['12/02',5.07],['12/03',5.08],['12/04',5.01],['12/07',5.01],['12/08',5.01],['12/09',4.92],['12/10',4.93],['12/11',4.88],['12/14',4.86],['12/15',4.84],['12/16',4.90],['12/17',4.97],['12/18',4.98],['12/21',5.02],['12/22',5.02],['12/23',5.03],['12/24',5.03],['12/28',5.04],['12/29',5.06],['12/30',5.06],['12/31',5.20]];
+const ylc=$('ylc');const roY=new ResizeObserver(()=>line(ylc,ten,5.4,4.7,[4.8,5.0,5.2,5.4],g=>g.toFixed(1),[5,'5% 心理關卡'],14));roY.observe(ylc);
+
+const twd=[['09/11',31.629],['09/14',31.747],['09/15',31.814],['09/16',31.832],['09/17',31.859],['09/18',31.764],['09/21',31.705],['09/22',31.658],['09/23',31.78],['09/24',31.809],['09/25',31.709],['09/28',31.773],['09/29',31.816],['09/30',31.867],['10/01',31.892],['10/02',31.804],['10/05',31.713],['10/06',31.778],['10/07',31.853],['10/08',31.939],['10/09',31.917],['10/12',31.933],['10/13',32.167],['10/14',32.171],['10/15',32.342],['10/16',32.429],['10/19',32.467],['10/20',32.616],['10/21',32.391],['10/22',32.599],['10/23',32.571],['10/26',32.573],['10/27',32.407],['10/28',32.373],['10/29',32.592],['10/30',32.605],['11/02',32.603],['11/03',32.804],['11/04',32.849],['11/05',33.067],['11/06',32.766],['11/09',32.763],['11/10',32.934],['11/11',32.875],['11/12',32.981],['11/13',32.876],['11/16',32.936],['11/17',32.901],['11/18',32.932],['11/19',33.017],['11/20',32.956],['11/23',32.804],['11/24',32.955],['11/25',33.161],['11/26',32.94],['11/27',32.984],['11/30',32.844],['12/01',32.931],['12/02',32.962],['12/03',32.915],['12/04',33.04],['12/07',32.973],['12/08',32.959],['12/09',32.999],['12/10',33.043],['12/11',33.044]];
+const fxc=$('fxc');const roF=new ResizeObserver(()=>line(fxc,twd,33.3,31.5,[31.5,32,32.5,33],g=>g.toFixed(1),[33.1,'33.1 台北央行防線'],0));roF.observe(fxc);
+}
+</script>
+<!--day-switch--><script>{const s=document.getElementById('day');if(s){const m=(s.options[0]&&s.options[0].text||'').match(/\d{4}-\d{2}-\d{2}/),cur=m&&m[0];
+fetch('days.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(a=>{if(!Array.isArray(a)||!a.length)return;
+if(cur&&!a.some(x=>x.d===cur))a.push({d:cur,w:''});a.sort((x,y)=>x.d<y.d?1:-1);s.textContent='';
+for(const x of a){const o=document.createElement('option');o.value=x.d;o.textContent=x.d+(x.w?'（'+x.w+'）':'');if(x.d===cur)o.selected=true;s.appendChild(o)}
+s.addEventListener('change',()=>{const d=s.value;if(d&&d!==cur)location.href=d===a[0].d?'index.html':d+'.html'})}).catch(()=>{})}}</script>
+</body>
+</html>
